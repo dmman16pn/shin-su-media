@@ -26,6 +26,7 @@
     "playwright-core": "^1.62.1"
   },
   "scripts": {
-    "check": "node --check bin/vk.mjs && node --check tools/day-drive.mjs && node --check tools/don-du-an.mjs"
+    "test:beauty": "node tests/lam-dep-bake.mjs",
+    "check": "node --check bin/lam-dep/bake.mjs && node --check bin/vk.mjs && node --check tools/day-drive.mjs && node --check tools/don-du-an.mjs"
   }
 }

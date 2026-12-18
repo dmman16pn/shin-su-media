@@ -10,7 +10,7 @@ Kho riêng tư này lưu ứng dụng web, mã tạo phím tắt iOS và các c�
 - Khi chuyển máy, khôi phục riêng cơ sở dữ liệu, kho dự án, tài nguyên, hồ sơ giọng, các sổ bài học và cấu hình truy cập từ bản sao lưu được bảo vệ. Kiểm tra quyền trước khi khởi động các tác vụ tự động.
 - Với bộ dựng, cần cấp riêng `automation/config.json`, `protected.json`, `.media-internal`, tài nguyên `assets/`, thư viện mẫu và hiệu ứng `hf/`, các công cụ ngoài và mô hình cục bộ. Kho chỉ lưu danh mục và giấy phép của hiệu ứng. Giữ các tệp xác thực bên ngoài Git. Một số phép thử dựng cần dữ liệu kiểm thử trên máy vận hành.
 
-**Lưu ý với lệnh dựng cũ** · Bản trên Mac mini ngày 18/12/2026 thiếu `automation/bin/lam-dep/bake.mjs`. Các lệnh `vk`, `script-video` và `phong-cach` có thể lỗi khi gọi chức năng này. Trước khi bật làm đẹp trên các lệnh cũ, hãy khôi phục đúng mô-đun và kiểm thử lại. Luồng web dùng Master prompt và `FACE_MODEL` riêng. Phần tạo giọng không gọi mô-đun này.
+**Kiểm tra làm đẹp trong lệnh dựng tự động** · Trong thư mục `automation/`, chạy `npm run test:beauty`. Phép thử dùng video mô phỏng và lệnh thông báo ghi ra tệp tạm để kiểm tra tiến độ, xử lý lỗi, chọn bản gốc và cảnh báo khi lỗi hai lần. Cần cấp riêng môi trường Python và các mô hình để dựng video thật.
 
 ## Hạn mức Codex
 

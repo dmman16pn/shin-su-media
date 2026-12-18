@@ -13,6 +13,8 @@ dist/
 !/automation/remotion.config.ts
 !/automation/tsconfig.json
 !/automation/vk
+!/automation/tests/
+!/automation/tests/lam-dep-bake.mjs
 !/automation/hf/
 !/automation/hf/catalog.json
 !/automation/hf/LICENSE-HyperFrames.txt
