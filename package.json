@@ -1,0 +1,24 @@
+{
+  "name": "shin-su-media",
+  "version": "5.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build ui --outDir ../dist --emptyOutDir",
+    "start": "node server/main.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ipaddr.js": "^1.9.1",
+    "lucide-react": "^0.544.0",
+    "multer": "^2.0.2",
+    "pg": "^8.16.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "vite": "^7.1.6"
+  }
+}

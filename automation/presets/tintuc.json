@@ -1,0 +1,108 @@
+{
+  "name": "tintuc",
+  "group": "Kiến thức",
+  "emoji": "📰",
+  "description": "Bản tin nhanh: tiêu đề chữ gõ máy, thẻ TIN NHANH, tên người nói, phụ đề nền đen gọn — hợp tin ngành, thông báo, cập nhật chính sách",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 74,
+      "wordsPerPage": 4,
+      "uppercase": true,
+      "style": "box"
+    },
+    "autoZoom": [
+      1.06,
+      1.0
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#FFD23F",
+    "accent": "#E63946",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "chip",
+      "note": "Nhãn bản tin (đừng để suốt video: khối càng dài càng dễ bị dời khi né mặt)",
+      "from": 0,
+      "to": "$s2.end",
+      "text": "🔴 TIN NHANH",
+      "top": 150,
+      "bg": "#E63946",
+      "color": "#FFFFFF",
+      "size": 48
+    },
+    {
+      "type": "typewriter",
+      "note": "Tiêu đề bản tin gõ từng chữ — sửa text cho gọn (≤ 2 dòng)",
+      "from": 0,
+      "to": "$s1.end+0.8",
+      "text": "{{s1.short}}",
+      "top": 290,
+      "size": 64
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "lowerThird",
+      "enabled": false,
+      "note": "Tên + chức danh người nói",
+      "from": "$s2.start",
+      "to": "$s2.start+3.5",
+      "name": "✏️ HỌ TÊN",
+      "role": "✏️ Chức danh / đơn vị"
+    },
+    {
+      "type": "title",
+      "enabled": false,
+      "note": "Tiêu đề ý chính giữa bản tin",
+      "from": "$s3.start",
+      "to": "$s3.start+2.5",
+      "text": "✏️ Ý CHÍNH",
+      "top": 290,
+      "size": 64
+    },
+    {
+      "type": "logo",
+      "enabled": false,
+      "note": "Logo kênh: bỏ logo.png vào project",
+      "src": "logo.png",
+      "position": "tr",
+      "size": 130
+    },
+    {
+      "type": "progress",
+      "color": "#E63946"
+    },
+    {
+      "type": "sfx",
+      "at": "$0",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.4
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

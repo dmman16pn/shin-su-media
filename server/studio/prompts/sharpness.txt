@@ -1,0 +1,18 @@
+GIỮ NÉT NHÂN VẬT • KIỂM TRA BẮT BUỘC TRƯỚC KHI GIAO
+
+Mục tiêu khi có người trong hình
+- Độ nét tự nhiên của nhân vật 5/5. Giữ chi tiết da thật 5/5. Chống nhòe khi chuyển động 5/5. Đây là mức ưu tiên chất lượng, không phải cường độ bộ lọc.
+- Làm đẹp mặc định 4/5. Luôn tôn trọng mức người dùng chọn, kể cả Tắt và chế độ giữ nguyên mặt, màu khi thử mỹ phẩm. Trong vùng cần bảo vệ, giữ nguyên chi tiết nguồn, không sửa da, màu hay hình dạng.
+- Nếu làm mịn xung đột với độ nét, ưu tiên chi tiết gốc và giảm làm mịn đúng vùng bị ảnh hưởng. Giữ nguyên nhận diện, tuổi, biểu cảm và khẩu hình của từng người.
+
+Khi dựng
+1. Xem bản gốc ở độ phân giải gốc. Đánh dấu cảnh cận, thiếu sáng, quay đầu, nói, cười, tay che mặt, đi nhanh, lia máy, phóng to và chuyển cảnh. Phân biệt mất nét khi quay với nhòe do hậu kỳ.
+2. Theo dõi từng gương mặt. Giữ rõ đồng tử, mi, mày, môi, chân tóc, đường viền mặt và kết cấu da. Chỉ tăng nét cục bộ trên chi tiết thật khi cần. Tránh viền sáng, răng cưa, nhiễu, da nhựa, bóng kép và độ nét nhấp nháy. Không vẽ thêm lông mi, mắt, lỗ chân lông hay nét mặt.
+3. Giữ chuyển động tự nhiên và phong cách mẫu. Khi dùng làm mờ chuyển động, chuyển cảnh, khử nhiễu, chống rung, đổi tốc độ hoặc phóng hình, tránh để hiệu ứng làm nhòe mặt hay kéo vệt giữa các khung. Giảm hiệu ứng đúng đoạn, ưu tiên xử lý hậu cảnh. Hạn chế phóng quá độ phân giải nguồn và nén lặp.
+4. Nếu nguồn đã mất nét, chọn đoạn rõ tương đương khi vẫn giữ đúng nội dung, lời và nhịp. Nếu không có đoạn thay thế phù hợp, giữ tối đa chi tiết thật và chuyển động gốc. Không bỏ ý quan trọng, tự tạo chi tiết hay ép cắt ngắn.
+
+Đối chiếu trước khi giao
+- Mở lại VIDEO_FINAL.mp4 sau mã hóa. So trực tiếp với video gốc ở đúng khoảnh khắc theo mốc dựng, có tính đến cắt, đổi tốc độ và đổi khung. Xem ở tốc độ thường và so vùng mặt cùng kích thước ở tỉ lệ 100%. Kiểm tra đầu, giữa, cuối từng cảnh có người và các khung liền nhau ở đoạn dễ nhòe.
+- Đối chiếu độ rõ của mắt, mi, môi, tóc và da trên từng gương mặt. Khi đo độ nét, chỉ so cùng vùng mặt, cùng tỉ lệ, bỏ nền, chữ, sticker và phần bị che. Không đánh giá bằng độ nét toàn khung hoặc chỉ dựa trên thông số xuất.
+- Nếu thành phẩm làm nhân vật mờ hơn nguồn, tìm đúng nguyên nhân, giảm làm mịn hoặc khử nhiễu, sửa hiệu ứng, tỉ lệ phóng hay cách mã hóa ở đoạn đó. Xuất lại rồi kiểm tra lại đoạn vừa sửa và hai đầu nối. Không bù bằng tăng nét gắt toàn hình.
+- Giữ đầy đủ các bước kiểm tra hình, tiếng, màu, chữ, nhận diện, sản phẩm và quy cách bàn giao đã nêu. Nếu cảnh không có mặt người, giữ chi tiết chủ thể thực tế và bỏ qua riêng kiểm tra vùng mặt.

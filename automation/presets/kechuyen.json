@@ -1,0 +1,100 @@
+{
+  "name": "kechuyen",
+  "group": "Giải trí",
+  "emoji": "🎬",
+  "description": "Kể chuyện điện ảnh: màu phim, viền tối, phụ đề gõ máy chữ thường, tiêu đề chương, chuyển cảnh tối đen, trích dẫn kết",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -38,
+    "minSilence": 0.6,
+    "fit": "auto",
+    "captions": {
+      "top": 1220,
+      "size": 66,
+      "wordsPerPage": 5,
+      "uppercase": false,
+      "style": "typewriter"
+    },
+    "autoZoom": [
+      1.0,
+      1.05
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#F4D58D",
+    "accent": "#BF0603",
+    "avoidFaces": true,
+    "font": "Montserrat"
+  },
+  "layers": [
+    {
+      "type": "$video",
+      "look": "cinema",
+      "vignette": 0.55
+    },
+    {
+      "type": "lightLeak",
+      "from": 0,
+      "to": 1.8,
+      "seed": 11,
+      "opacity": 0.7
+    },
+    {
+      "type": "typewriter",
+      "note": "Câu mở như tiêu đề phim",
+      "from": 0,
+      "to": "$s1.end+0.6",
+      "text": "{{s1.short}}",
+      "top": 320,
+      "size": 60,
+      "bg": "none",
+      "speed": 14
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "title",
+      "enabled": false,
+      "note": "Tên chương",
+      "from": "$s3.start",
+      "to": "$s3.start+2",
+      "text": "✏️ CHƯƠNG 1",
+      "sub": "",
+      "top": 300,
+      "size": 60
+    },
+    {
+      "type": "transition",
+      "enabled": false,
+      "at": "$s3.start",
+      "kind": "dip",
+      "dur": 0.8
+    },
+    {
+      "type": "quote",
+      "enabled": false,
+      "note": "Bài học / câu kết",
+      "from": "$end-4",
+      "to": "$end",
+      "text": "✏️ Câu kết",
+      "style": "plain",
+      "top": 420
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

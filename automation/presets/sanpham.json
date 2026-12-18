@@ -1,0 +1,159 @@
+{
+  "name": "sanpham",
+  "group": "Bán hàng",
+  "emoji": "🛒",
+  "description": "Video bán hàng sản phẩm (gia dụng / mỹ phẩm / ăn vặt): hook, phụ đề, thẻ lợi ích, thẻ giá, trước/sau, CTA mua",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1130,
+      "size": 82,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.12,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF2D55",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "Hook: nêu vấn đề khách gặp hoặc kết quả",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "beforeAfter",
+      "enabled": false,
+      "note": "Trước/sau: bỏ 2 ảnh/clip vào project. mode 'split' (trên/dưới) hoặc 'wipe' (quét ngang)",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "before": "truoc.jpg",
+      "after": "sau.jpg",
+      "mode": "split"
+    },
+    {
+      "type": "image",
+      "enabled": false,
+      "note": "Ảnh sản phẩm nổi giữa màn (x,y,w,h tính theo pixel khung 1080x1920)",
+      "src": "sanpham.png",
+      "from": "$s2.start",
+      "to": "$s3.end",
+      "x": 240,
+      "y": 380,
+      "w": 600,
+      "h": 600
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "chip",
+      "enabled": false,
+      "note": "Thẻ lợi ích — chỉ ghi điều đúng sự thật, không claim sức khoẻ",
+      "from": "$s2.start",
+      "to": "$s4.end",
+      "text": "✅ LỢI ÍCH 1",
+      "top": 150
+    },
+    {
+      "type": "chip",
+      "enabled": false,
+      "from": "$s3.start",
+      "to": "$s4.end",
+      "text": "✅ LỢI ÍCH 2",
+      "top": 262
+    },
+    {
+      "type": "product",
+      "note": "Thẻ giá cuối video — BẮT BUỘC sửa tên/giá thật trước khi đăng (hoặc enabled:false)",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "image": "",
+      "name": "✏️ TÊN SẢN PHẨM",
+      "oldPrice": "",
+      "price": "✏️ GIÁ",
+      "badge": "",
+      "desc": "👉 Bấm giỏ hàng / nhắn tin đặt"
+    },
+    {
+      "type": "cta",
+      "items": [
+        {
+          "icon": "🛒",
+          "label": "Bấm giỏ hàng",
+          "at": "$end-2.5"
+        },
+        {
+          "icon": "💬",
+          "label": "Nhắn tin đặt hàng",
+          "at": "$end-1.8"
+        }
+      ],
+      "top": 620,
+      "enabled": false,
+      "note": "Tắt mặc định vì đè thẻ giá cuối video; bật khi không dùng thẻ giá"
+    },
+    {
+      "type": "spot",
+      "enabled": false,
+      "note": "Khoanh vào chi tiết sản phẩm",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "kind": "circle",
+      "x": 390,
+      "y": 800,
+      "w": 300,
+      "h": 300,
+      "label": "✏️ ĐIỂM NỔI BẬT"
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "flash",
+      "at": "$s1.end"
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "sfx",
+      "at": "$end-3.5",
+      "src": "assets/sfx/cash.wav",
+      "volume": 0.6
+    },
+    {
+      "type": "audio",
+      "enabled": false,
+      "note": "Nhạc nền: bỏ file nhạc hợp lệ vào project, sửa src, volume ~0.12",
+      "src": "nhac.mp3",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.12,
+      "fadeIn": 0.5,
+      "fadeOut": 1
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "name": "giaithich",
+  "group": "Kiến thức",
+  "emoji": "🧠",
+  "description": "Kiến thức / giải thích / hướng dẫn: tiêu đề câu hỏi, các bước hiện lần lượt, chữ vẽ tay nhấn ý chính, khung tóm tắt cuối",
+  "options": {
+    "speed": 1.08,
+    "cutSilence": true,
+    "silenceDb": -36,
+    "minSilence": 0.5,
+    "fit": "auto",
+    "captions": {
+      "top": 1220,
+      "size": 76,
+      "wordsPerPage": 4
+    },
+    "autoZoom": [
+      1.0,
+      1.1
+    ],
+    "zoomStart": "$0"
+  },
+  "theme": {
+    "primary": "#8FD3FF",
+    "accent": "#FF5A36",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "title",
+      "from": 0,
+      "to": "$s1.end+0.4",
+      "text": "{{s1.upper}}",
+      "sub": "",
+      "top": 240,
+      "size": 70
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "note",
+      "enabled": false,
+      "note": "Nhấn ý quan trọng — không nói công dụng chữa bệnh",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "text": "✏️ Ý CHÍNH",
+      "kind": "highlight",
+      "top": 300
+    },
+    {
+      "type": "steps",
+      "enabled": false,
+      "note": "Các bước hiện theo lời nói: đổi mỗi dòng thành {text, at}",
+      "from": "$s2.start",
+      "to": "$end-5",
+      "title": "CÁCH LÀM",
+      "items": [
+        "✏️ Bước 1",
+        "✏️ Bước 2",
+        "✏️ Bước 3"
+      ],
+      "top": 220,
+      "stagger": 1.2
+    },
+    {
+      "type": "steps",
+      "from": "$end-4.5",
+      "to": "$end",
+      "title": "📌 TÓM LẠI",
+      "items": [
+        "✏️ Ý 1",
+        "✏️ Ý 2",
+        "✏️ Ý 3"
+      ],
+      "top": 220,
+      "stagger": 0.7
+    },
+    {
+      "type": "cta",
+      "enabled": false,
+      "items": [
+        {
+          "icon": "🔖",
+          "label": "Lưu lại xem sau",
+          "at": "$end-2"
+        }
+      ],
+      "top": 700
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

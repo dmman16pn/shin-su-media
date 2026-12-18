@@ -1,0 +1,109 @@
+{
+  "name": "story",
+  "group": "Giải trí",
+  "emoji": "📖",
+  "description": "Story / drama / kể chuyện (Kim My…): nhịp chậm, phụ đề nền đen, tiêu đề tập, chuyển cảnh tối, đóng băng cuối, kêu gọi xem phần sau",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -38,
+    "minSilence": 0.6,
+    "fit": "auto",
+    "captions": {
+      "top": 1250,
+      "size": 70,
+      "wordsPerPage": 4,
+      "uppercase": false,
+      "style": "box"
+    },
+    "autoZoom": [
+      1.0,
+      1.06
+    ],
+    "zoomStart": "$0"
+  },
+  "theme": {
+    "primary": "#FFD6E7",
+    "accent": "#FF4D8D",
+    "font": "Nunito",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "lightLeak",
+      "from": 0,
+      "to": 1.4,
+      "seed": 7,
+      "opacity": 0.7
+    },
+    {
+      "type": "title",
+      "note": "Tên tập + câu mở",
+      "from": 0,
+      "to": "$s1.end+0.4",
+      "text": "✏️ TẬP 1",
+      "sub": "{{s1.short}}",
+      "top": 240,
+      "size": 72
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "transition",
+      "enabled": false,
+      "note": "Chuyển cảnh tối khi đổi bối cảnh — nhân bản cho mỗi lần",
+      "at": "$s3.start",
+      "kind": "dip",
+      "dur": 0.7
+    },
+    {
+      "type": "note",
+      "enabled": false,
+      "note": "Nhấn câu thoại đắt giá",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "text": "✏️ CÂU ĐẮT GIÁ",
+      "kind": "underline",
+      "top": 320,
+      "font": "Dancing Script"
+    },
+    {
+      "type": "freeze",
+      "enabled": false,
+      "note": "Dừng hình cảnh cao trào cuối",
+      "from": "$end-2.2",
+      "to": "$end",
+      "frameAt": "$end-2.2",
+      "frameStyle": "full",
+      "zoom": 1.15,
+      "gray": true
+    },
+    {
+      "type": "banner",
+      "from": "$end-1.8",
+      "to": "$end",
+      "text": "👉 XEM PHẦN 2",
+      "top": 170,
+      "bg": "#FF4D8D"
+    },
+    {
+      "type": "cta",
+      "enabled": false,
+      "items": [
+        {
+          "icon": "➕",
+          "label": "Theo dõi",
+          "at": "$end-1.6"
+        }
+      ],
+      "top": 620
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

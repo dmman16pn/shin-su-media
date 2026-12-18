@@ -1,0 +1,105 @@
+{
+  "name": "baocao",
+  "group": "Kiến thức",
+  "emoji": "📊",
+  "description": "Báo cáo / tin nội bộ / số liệu: tiêu đề, số chạy, biểu đồ cột, tóm tắt — điền số thật (✏️)",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -36,
+    "minSilence": 0.55,
+    "fit": "auto",
+    "captions": {
+      "top": 1300,
+      "size": 70,
+      "wordsPerPage": 4
+    },
+    "autoZoom": [
+      1.0,
+      1.06
+    ],
+    "zoomStart": "$0",
+    "transcribe": true
+  },
+  "theme": {
+    "primary": "#8FD3FF",
+    "accent": "#2F6FDE",
+    "font": "Montserrat",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "title",
+      "from": 0,
+      "to": "$s1.end+0.5",
+      "text": "✏️ BÁO CÁO THÁNG …",
+      "sub": "Kho Sỉ Shin Su",
+      "top": 240,
+      "size": 70
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "counter",
+      "note": "Số THẬT (doanh thu, đơn…)",
+      "from": "$s2.start",
+      "to": "$s2.end+1",
+      "startValue": 0,
+      "value": 0,
+      "suffix": " ✏️",
+      "label": "✏️ CHỈ SỐ",
+      "top": 360
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/ding.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "bars",
+      "note": "Số THẬT từng mục",
+      "from": "$s3.start",
+      "to": "$s3.end+1.5",
+      "title": "✏️ SO SÁNH",
+      "items": [
+        {
+          "label": "✏️ A",
+          "value": 1
+        },
+        {
+          "label": "✏️ B",
+          "value": 1
+        }
+      ],
+      "unit": "",
+      "top": 300
+    },
+    {
+      "type": "steps",
+      "from": "$end-4",
+      "to": "$end",
+      "title": "📌 VIỆC TIẾP THEO",
+      "items": [
+        "✏️",
+        "✏️"
+      ],
+      "top": 220,
+      "stagger": 0.6
+    },
+    {
+      "type": "wave",
+      "enabled": false,
+      "src": "main.mp4",
+      "top": 1560,
+      "height": 160
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

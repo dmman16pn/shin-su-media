@@ -1,0 +1,263 @@
+.studioLaunch{background:linear-gradient(100deg,#deeeff,#eeeaff);color:#1546c6;border:1px solid #c1d8ff;font-weight:670;gap:.68em}
+.studioLaunch svg:last-child{margin-left:auto;color:#7244e3;width:1.04em}
+.quickTop{align-items:center;gap:8px;flex:none}
+.studioQuick{color:#0b56db}
+aside:has(.studioLaunch){overflow-y:auto}
+@media(max-width:390px){.room header .brand{font-size:16px}.room header .brand img{width:26px}.quickTop{gap:5px}.room header{gap:6px}}
+@media(max-width:355px){.room header .brand img{display:none}.room header .brand{font-size:15px}.room header{padding-inline:10px}}
+dialog.studio{width:min(940px,95vw);max-height:94dvh;overscroll-behavior:contain;background:white;scrollbar-gutter:stable;--ink:#112750;--muted:#4f6483;--tint:#eef5ff}
+.studioBody{padding:0 30px 30px}
+.vHead,.vBrand,.vLead,.vInline,.vTabs,.vTabs button,.vSwitch,.styleIntro,.vTitle,.vChips,.vStage,.vDownload,.vPretty,.beautyPicks,.vReuse,.vCheck,.vBadge,.learnIntro small,.vBanner,.confirmVideo{display:flex;align-items:center}
+.vHead,.vLead,.vTitle{justify-content:space-between;gap:12px}
+.vHead{padding:22px 0 18px;position:sticky;top:0;background:white;z-index:3}
+.vBrand{gap:13px}
+.vBrand>span{width:49px;height:49px;color:white;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#0f95ff,#1842f5 80%);box-shadow:0 6px 14px #006ff42b}
+.vBrand svg{width:27px;height:27px}
+.vBrand h2{color:var(--ink)}
+.vBrand small{font-weight:600;color:#2053c7}
+.vTabs,.vSwitch{padding:5px;background:#edf4ff;border-radius:15px;gap:3px}
+.vTabs button,.vSwitch button{flex:1;color:#46658e;min-height:44px;transition:background .2s;white-space:nowrap}
+.vTabs button[aria-pressed=true],.vSwitch button[aria-pressed=true]{color:#0b48de;background:white;box-shadow:0 2px 7px #4270bf2b}
+.vTabs button svg{width:20px}
+.vTabs .dot{width:8px;height:8px}
+.videoInner{padding-top:22px;overflow-wrap:anywhere}
+.studio h3{margin:0;color:var(--ink)}
+.vLead{margin-bottom:18px}
+.vLead .primary{font-size:15px;flex-shrink:0}
+.vForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);gap:26px;padding:0;border:none;margin:0;min-width:0}
+.vForm>div{min-width:0}
+.vForm label,.vInput>strong,.vPretty{display:block;font-weight:660;color:var(--ink)}
+.vForm input:not([type=checkbox]),.vForm select,.vForm textarea,.vInline input{border:1px solid #c5d8ef;padding:11px 14px;border-radius:12px;background:#fff;width:100%;min-height:46px;margin-top:7px;font-weight:500;color:var(--ink)}
+.vForm textarea{min-height:60px;margin-bottom:0;resize:vertical}
+.vForm :is(input,select,textarea):focus,.vInline input:focus{border-color:#689dfe;box-shadow:0 0 0 3px #e5f0ff}
+.vForm small{font-weight:500}
+.vInput{display:flex;flex-direction:column;gap:16px}
+.vSwitch{padding:4px;border-radius:13px}
+.vSwitch button{min-height:38px;font-size:15px;border-radius:10px}
+.vLink{display:grid;gap:10px;padding:8px 0}
+.dropVideo{width:100%;border:1.5px dashed #97bdfa;background:linear-gradient(162deg,#f7fcff,#edf4ff);color:#1248cc;min-height:155px;display:flex;flex-direction:column;gap:5px;padding:16px 12px;margin:12px 0 7px;border-radius:17px;overflow-wrap:anywhere}
+.dropVideo.over,.dropVideo:hover{background:#e5f1ff;border-color:#1460f2}
+.dropVideo strong{font-size:17px;max-width:100%;overflow-wrap:anywhere}
+.dropVideo>svg,.filmStack{height:43px;width:48px;margin-bottom:7px}
+.filmStack{display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#41acff,#1654f5);color:white;border-radius:13px;box-shadow:0 4px 10px #1c5fdc27;transform:rotate(-6deg)}
+.filmStack svg{width:26px;height:26px}
+.vLimits{display:block;text-align:center;font-size:13px}
+.vSubmit{width:100%;min-height:50px;margin-top:auto}
+.learnIntro{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 100% 100%,#28b9ff 0%,transparent 48%),linear-gradient(140deg,#0b307e,#0f57f3 66%,#3279ff);color:white;padding:28px;min-height:407px}
+.learnIntro:before,.learnIntro:after{content:"";display:block;position:absolute;border:1px solid #ffffff36;bottom:-167px;right:-71px;border-radius:50%;width:370px;height:330px;z-index:-1;transform:rotate(-35deg)}
+.learnIntro:after{width:430px;height:380px}
+.vBadge{gap:7px;width:max-content;background:#ffffff1e;border:1px solid #ffffff4a;border-radius:20px;font-size:14px;padding:6px 11px;font-weight:600}
+.learnIntro h3{font-size:clamp(26px,3vw,35px);color:white;margin:19px 0 11px;line-height:1.14;letter-spacing:-.038em}
+.learnIntro p{color:#f1f7ff;margin:0 0 14px}
+.learnIntro small{align-items:flex-start;color:#e0edff;gap:8px}
+.learnIntro small svg{margin-top:2px}
+.vArt{position:absolute;bottom:9px;right:29px;width:98px;filter:drop-shadow(0 9px 9px #1551a46b)}
+.vArt img{width:100%;transform:rotate(12deg)}
+.vArt i{width:13px;height:13px;background:#ffcf49;position:absolute;left:-12%;top:22%;transform:rotate(45deg);border-radius:3px}
+.vArt i+i{width:8px;height:8px;background:#abfbff;top:63%;left:-28%}
+.vArt i+i+i{left:97%;top:48%;background:white}
+.vCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.styleCard{display:flex;flex-direction:column}
+.styleCard details{flex:1}
+.styleCard,.vResult,.editOptions{padding:18px;border:1px solid #d1e1f7;border-radius:20px;box-shadow:0 4px 16px #1c5b9d0b}
+.styleIntro{gap:14px}
+.styleIntro>div+div{flex:1;min-width:0}
+.styleCard p,.vOutcome p{font-size:15px;margin:12px 0}
+.vPoster{overflow:hidden;isolation:isolate;width:64px;height:69px;border-radius:15px;background:linear-gradient(150deg,var(--v1),#2559f5);display:grid;place-items:center;position:relative;flex:none}
+.vPoster>div{color:#fff;transform:rotate(-10deg);filter:drop-shadow(0 2px 4px #0004)}
+.vPoster svg{width:33px;height:33px}
+.vPoster i{position:absolute;border-radius:50%;background:var(--v2);width:55px;height:55px;right:-20px;bottom:-20px;z-index:-1}
+.vPoster i+i{width:11px;height:11px;left:10px;top:9px}
+.vPoster i+i+i{width:5px;height:5px;left:24px;top:8px}
+.vTitle b{font-size:18px;line-height:1.3}
+.vTitle button{width:34px;height:34px;color:var(--muted);flex:none}
+.vTitle button:hover{background:var(--tint);color:var(--blue)}
+.vTitle svg{width:17px}
+.vChips{gap:7px;flex-wrap:wrap}
+.vChips span{padding:5px 10px;background:var(--tint);color:#154caa;border-radius:9px;font-size:13px;font-weight:600}
+.studio details{margin:12px 0}
+.studio summary{font-size:15px;font-weight:600;color:#254878;cursor:pointer;line-height:2.1}
+.studio summary:hover{color:var(--blue)}
+.styleCard .primary{width:100%}
+.editOptions{padding:23px;background:linear-gradient(150deg,#f7fbff,#eef6ff);border:none}
+.vSelect{position:relative;display:block}
+.vSelect select{padding-right:40px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.vSelect svg{position:absolute;bottom:14px;right:13px;pointer-events:none}
+.vReuse{gap:6px;margin:9px 0 22px;color:#185f56}
+.vPretty{display:flex;gap:7px;border-top:1px solid #d0e0f4;padding-top:18px}
+.vPretty svg{color:#1462e5}
+.beautyPicks{gap:7px;margin:12px 0 9px}
+.beautyPicks button{min-height:60px;flex:1;flex-direction:column;gap:0;background:white;border:1px solid #d6e5f9}
+.beautyPicks small{font-size:13px;color:inherit;white-space:nowrap}
+.beautyPicks button[aria-pressed=true],.vInline button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+.vForm .vCheck{display:flex;align-items:flex-start;gap:9px;font-size:15px;margin-top:20px}
+.vCheck input{flex:none;margin:1px 0 0}
+.vText{color:var(--blue);min-height:40px;margin:4px 0}
+.backStyles{margin:0 0 13px}
+.vEmpty{display:grid;justify-items:center;text-align:center;padding:32px 12px}
+.vEmpty>svg{width:54px;height:54px;color:#237af3;margin-bottom:10px}
+.vBanner{background:#eaf5ff;color:#0d4bc5;width:100%;padding:12px;font-size:15px;margin-bottom:12px}
+.vResult{display:flex;gap:21px;align-items:flex-start;margin-bottom:14px}
+.vResult video{width:39%;max-height:390px;min-height:180px;background:#10204a;border-radius:15px;align-self:center}
+.vOutcome{flex:1;min-width:0}
+.vOutcome .vStage{gap:8px;font-size:15px;font-weight:600;color:#12765d}
+.vResult.running .vStage{color:var(--blue)}
+.vResult.error .vStage,.vResult.stopped .vStage{color:#ab3708}
+.vDownload{justify-content:center;gap:9px;margin:15px 0 7px;text-decoration:none;border-radius:13px}
+.albumSave .vDownload{width:100%;min-height:48px;font-size:16px;white-space:normal}
+.albumSave small{display:block;color:#425b82}
+.albumSave .albumTip{text-align:center}
+.albumSave .albumNote:not(:empty){font-size:14px;color:#123b86;margin:8px 0}
+.studio details.albumHelp{background:#f0f6ff;padding:0 12px;border-radius:13px;margin:10px 0}
+.studio details.albumHelp[open]{padding-bottom:12px}
+.studio .albumHelp summary{padding:11px 0;color:#1449ac;font-size:14px;line-height:1.5}
+.albumHelp ol{padding:0 0 0 20px;margin:0 0 11px;font-size:15px}
+.albumHelp li+li{margin-top:8px}
+.albumHelp a{color:#0640cc;font-weight:700}
+.albumHelp a svg{width:15px;height:15px;vertical-align:middle}
+.albumHelp .turnOn{background:#fff;border:1px solid #acc7f5;border-radius:11px;color:#0640cc;min-height:44px;font-size:15px;width:100%;margin:8px 0}
+.albumHelp .albumHistory{margin-top:8px}
+.albumFeedback{font-size:14px;margin-top:13px}
+.albumFeedback .vInline{margin-top:8px;flex-wrap:wrap}
+.albumFeedback button{min-height:44px;flex:auto;color:#1243a9}
+.vInline,.confirmVideo{gap:9px}
+.vInline button,.confirmVideo button{background:#edf4ff;min-height:39px;padding:6px 12px;color:var(--blue)}
+.vFeedback small{display:block;margin-top:9px}
+.vOutcome details:last-child{margin-bottom:0}
+.confirmVideo{background:#fff1e1;border-radius:14px;padding:12px;flex-wrap:wrap}
+.spinning{animation:spin 2s linear infinite}
+@media(max-width:800px){
+ .studioBody{padding:0 19px 20px}
+ .vForm{gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.07fr)}
+ .editOptions,.learnIntro{padding:18px}
+ .beautyPicks{gap:4px}
+ .vArt{width:81px}
+ .vCards{grid-template-columns:1fr}
+}
+@media(max-width:690px){
+ dialog.studio{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;scrollbar-gutter:auto}
+ .studioBody{padding:0 16px var(--safe)}
+ .vHead{padding:calc(env(safe-area-inset-top) + 12px) 0 15px}
+ .vBrand>span{width:44px;height:44px}
+ .vBrand h2{font-size:21px}
+ .vTabs{gap:1px;padding:4px}
+ .vTabs button{font-size:14px;gap:4px}
+ .vTabs button svg{display:none}
+ .vForm{display:flex;flex-direction:column}
+ .learnIntro{min-height:0;padding:16px 18px}
+ .vBadge{display:none}
+ .learnIntro h3{margin:0 0 9px;font-size:24px;max-width:78%}
+ .learnIntro p{margin-bottom:9px;font-size:15px}
+ .learnIntro small{font-size:13px;gap:6px}
+ .vArt{width:64px;top:10px;right:18px;bottom:auto;height:64px}
+ .videoInner{padding-top:14px}
+ .vInput{gap:12px}
+ .dropVideo{margin-top:9px;min-height:135px}
+ .vLead{align-items:flex-start}
+ .vLead h3{font-size:19px}
+ .vLead .primary{padding:9px 12px;font-size:14px}
+ .vLead small,.vInput small,.vOutcome small,.editOptions small{font-size:13px}
+ .editOptions{padding:15px}
+ .vPretty{padding-top:13px}
+ .vReuse{margin-bottom:14px}
+ .vForm .vCheck{margin-top:14px}
+ .vResult{display:block;padding:14px}
+ .vResult video{width:100%;max-height:340px;margin-bottom:9px}
+ .vDownload{padding:12px;font-size:15px}
+}
+@media(max-width:365px){
+ .vArt,.vLead .primary svg{display:none}
+ .vTabs button{font-size:13px}
+ .vForm .beautyPicks small{white-space:normal;line-height:1.1}
+ .learnIntro h3{max-width:100%}
+}
+.studio details.vExtra{margin:0}
+.studio .vExtra summary{font-size:16px;color:var(--ink);line-height:1.35}
+.studio .vExtra summary small{color:var(--secondary)}
+.directorLine{display:flex;gap:10px;align-items:center;margin:0 0 16px;color:var(--ink)}
+.directorLine svg{width:34px;height:34px;flex-shrink:0;color:#1955e5;padding:7px;background:#edf4ff;border-radius:11px}
+.directorLine small,.inlineSample>small,.vExtra>small{display:block;margin-top:4px;line-height:1.4}
+.editOptions .vSwitch{background:#deeaff}
+.referenceMode{margin-bottom:13px}
+.inlineSample .dropVideo{background:#ffffffaa;min-height:112px;padding:10px;margin:8px 0}
+.inlineSample .filmStack{width:35px;height:32px;margin-bottom:3px;border-radius:9px}
+.inlineSample .filmStack svg{width:20px;height:20px}
+.inlineSample .vLimits{display:none}
+.inlineSample{margin:9px 0 12px}
+.inlineSample input{min-width:0}
+.vForm .vExtra input[type=file]{min-width:0;max-width:100%;height:auto;min-height:38px;padding:4px 6px;font-size:14px;background:#f5f9ff;border-color:#d9e7fa;text-overflow:ellipsis}
+.vExtra input::file-selector-button{font:inherit;color:#104abe;font-weight:650;background:#e4eeff;border-radius:8px;border:none;cursor:pointer;padding:6px 10px;margin-right:9px}
+.vExtra input::file-selector-button:hover{background:#cde1ff}
+@media(max-width:690px){
+ .directorLine{margin-bottom:10px;font-size:15px}
+ .directorLine small{font-size:13px}
+ .referenceMode{margin-bottom:10px}
+ .inlineSample .dropVideo{min-height:98px}
+ .videoSource .vSwitch button{padding:0 4px;font-size:14px}
+}
+.beautyPicks button:disabled{cursor:default}
+@media(max-width:690px){
+ .editOptions .vPretty{padding-top:10px}
+ .editOptions .vReuse{margin:7px 0 10px}
+ .editOptions .beautyPicks{margin:9px 0 6px}
+ .editOptions .vCheck{margin-top:10px}
+ .editOptions>small:not(.vReuse){display:block}
+ .vForm{gap:12px}
+ .vInput{gap:10px}
+ .vInput .dropVideo{min-height:114px;padding:10px}
+ .vSubmit{position:sticky;bottom:8px;z-index:1;box-shadow:0 5px 14px #124ad237}
+ .vForm .beautyPicks small{white-space:normal}
+}
+.studio details.beautyGroup{border-top:1px solid #d0e0f4;padding:12px 0 0;margin:12px 0 0}
+.beautyGroup summary{font-size:15px;color:#13336a}
+.beautyGroup summary svg{color:#1462e5;vertical-align:middle;margin:0 6px 0 0}
+.studio .promptBox{display:grid;gap:10px;min-width:0}
+.promptRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.promptRow span{font-size:13px;background:#e2f8f0;color:#096851;border-radius:20px;padding:3px 10px;font-weight:600}
+.promptBox .pasteBrief{font-weight:600;font-size:14px;color:#164ad0;margin-left:auto;min-height:30px;padding:0 4px}
+.promptBox .pasteBrief:hover{background:#edf4ff}
+.vForm .promptBox>textarea{margin:0}
+.promptBox .chooseBrief svg{flex-shrink:0}
+.jobMeter .aiUpdate{font-size:14px;line-height:1.45;overflow-wrap:anywhere;padding:9px 12px;border-left:3px solid #6694ff;color:#254471;background:#f3f7ff;margin-top:10px;border-radius:3px 10px 10px 3px}
+@media(max-width:365px){.promptBox .promptRow{column-gap:6px;row-gap:3px}.promptBox .pasteBrief{font-size:13px}}
+.vForm label.chooseBrief{display:flex;justify-content:center;align-items:center;gap:8px;padding:9px 12px;border:1px solid #c6daf8;color:#174eb3;border-radius:12px;cursor:pointer;font-size:15px;position:relative;overflow:hidden;background:#f7fbff;min-height:42px}
+.vForm label.chooseBrief:focus-within,.vForm label.chooseBrief:hover{border-color:#689dfe;background:#eaf4ff}
+.vForm .chooseBrief input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;margin:0}
+.studio .promptBox summary{font-size:15px;color:#254471}
+.studio .promptBox .vText{min-height:30px;margin:0;font-size:14px}
+@media(min-width:691px) and (max-height:830px){
+ .vHead{padding:14px 0}.videoInner{padding-top:14px}.directorLine{margin-bottom:12px}
+ .vForm .editOptions{padding:15px}.vForm .vCheck{margin-top:10px}
+ .vInput{gap:12px}.vInput .dropVideo{min-height:120px;padding:10px}
+ .beautyPicks{margin:8px 0}
+}
+@media(max-width:690px){
+ .directorLine small{line-height:1.3}.editOptions .referenceMode{margin-bottom:8px}
+ .vInput .vSubmit{position:static}
+ .vForm .beautyGroup{padding-top:9px;margin-top:8px}
+}
+
+/* Shared video library */
+.shelfBar{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:0 0 16px}
+.shelfBar .vSwitch{min-width:288px;flex-shrink:0}
+.shelfBar .vSwitch button{min-height:40px;gap:7px}
+.shelfBar label{flex:1;max-width:385px;display:flex;gap:10px;align-items:center;background:white;border:1px solid #c7dcf6;min-height:46px;padding:8px 14px;border-radius:14px;color:#48668d}
+.shelfBar input{width:100%;font-size:16px;font-weight:500;color:var(--ink)}
+.shelfBar input::placeholder{color:#526a8c}
+.shelfBar label:focus-within{border-color:#3679ec;box-shadow:0 0 0 3px #e1efff}
+.vAuthor{display:flex;gap:6px;align-items:center;color:#1c51b2;font-weight:600;margin:5px 0 3px;overflow-wrap:anywhere}
+.vAuthor svg{width:16px;height:16px}
+.vForm .pickSource button{gap:5px;font-size:14px;min-height:42px;padding:0 5px}
+.sharedSource{padding:12px 0 8px}
+.sharedSource small{display:block;margin-top:10px}
+.sharedSource .vSelect select{white-space:nowrap;text-overflow:ellipsis;padding-right:36px}
+@media(max-width:850px){
+ .vForm .pickSource button svg{display:none}
+ .vForm .pickSource button{font-size:13px;padding:2px 3px;white-space:normal;line-height:1.25}
+}
+@media(max-width:690px){
+ .shelfBar{flex-direction:column;align-items:stretch;gap:9px;margin-bottom:12px}
+ .shelfBar label,.shelfBar .vSwitch{max-width:none;min-width:0}
+ .shelfBar .vSwitch button{min-height:42px}
+ .vForm .pickSource button{min-height:44px}
+}

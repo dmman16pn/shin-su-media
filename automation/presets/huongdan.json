@@ -1,0 +1,151 @@
+{
+  "name": "huongdan",
+  "group": "Kiến thức",
+  "emoji": "🛠️",
+  "description": "Hướng dẫn từng bước: hook, thẻ BƯỚC 1-2-3 tự lấy lời từng câu, khoanh vùng chỗ cần làm, checklist tóm tắt cuối",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#4CC9F0",
+    "accent": "#F72585",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "Hook: kết quả hoặc vấn đề",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "rank",
+      "note": "Bước 1: chữ tự lấy câu 2 — rút gọn",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "rank": 1,
+      "label": "BƯỚC",
+      "text": "{{s2}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "rank",
+      "note": "Bước 2: chữ tự lấy câu 3 — rút gọn",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "rank": 2,
+      "label": "BƯỚC",
+      "text": "{{s3}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "rank",
+      "note": "Bước 3: chữ tự lấy câu 4 — rút gọn",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "rank": 3,
+      "label": "BƯỚC",
+      "text": "{{s4}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "spot",
+      "enabled": false,
+      "note": "Khoanh chỗ cần thao tác — chỉnh x,y,w,h bằng xem trước",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "kind": "circle",
+      "x": 390,
+      "y": 860,
+      "w": 300,
+      "h": 260,
+      "label": "CHỖ NÀY!"
+    },
+    {
+      "type": "timer",
+      "enabled": false,
+      "note": "Bước cần chờ: đồng hồ chạy nhanh từ startSec tới endSec (giây)",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "startSec": 0,
+      "endSec": 600,
+      "label": "✏️ Chờ 10 phút",
+      "top": 1440
+    },
+    {
+      "type": "checklist",
+      "enabled": false,
+      "note": "Tóm tắt cuối — mỗi dòng 1 việc, dòng bắt đầu ❌ là việc KHÔNG nên làm",
+      "from": "$end-4",
+      "to": "$end",
+      "title": "TÓM TẮT",
+      "items": [
+        "✏️ Bước 1",
+        "✏️ Bước 2",
+        "✏️ Bước 3"
+      ],
+      "top": 220
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s3.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s4.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

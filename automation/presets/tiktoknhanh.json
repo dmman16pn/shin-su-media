@@ -1,0 +1,124 @@
+{
+  "name": "tiktoknhanh",
+  "group": "Giải trí",
+  "emoji": "🚀",
+  "description": "TikTok nhịp nhanh: tăng tốc, zoom giật liên tục, chữ nhảy từng từ, phụ đề bật từng chữ, chuyển cảnh nhiễu màu, lệch màu RGB, nổ emoji cuối",
+  "options": {
+    "speed": 1.15,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.35,
+    "fit": "auto",
+    "captions": {
+      "top": 1150,
+      "size": 88,
+      "wordsPerPage": 2,
+      "uppercase": true,
+      "style": "pop"
+    },
+    "autoZoom": [
+      1.22,
+      1.0,
+      1.12
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#00F5D4",
+    "accent": "#F15BB5",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "kinetic",
+      "note": "Hook dồn dập",
+      "from": 0,
+      "to": "$s1.end",
+      "text": "{{s1.short}}",
+      "top": 260,
+      "size": 108,
+      "stagger": 0.12
+    },
+    {
+      "type": "effect",
+      "from": "$s1.end-0.2",
+      "to": "$s1.end+0.3",
+      "kind": "rgb",
+      "strength": 1.2,
+      "ramp": 0.1
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "transition",
+      "at": "$s2.end",
+      "kind": "glitch",
+      "dur": 0.4
+    },
+    {
+      "type": "transition",
+      "at": "$s4.end",
+      "kind": "zoom",
+      "dur": 0.4
+    },
+    {
+      "type": "emoji",
+      "from": "$end-2.2",
+      "to": "$end",
+      "mode": "burst",
+      "emojis": "🔥 😂 💯 👍",
+      "count": 22,
+      "x": 540,
+      "y": 800
+    },
+    {
+      "type": "progress",
+      "color": "#00F5D4"
+    },
+    {
+      "type": "flash",
+      "at": "$s1.end"
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.end",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.4
+    },
+    {
+      "type": "sfx",
+      "at": "$s4.end",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.4
+    },
+    {
+      "type": "sfx",
+      "at": "$end-2.2",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

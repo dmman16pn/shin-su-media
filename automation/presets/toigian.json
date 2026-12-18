@@ -1,0 +1,79 @@
+{
+  "name": "toigian",
+  "group": "Nhân hiệu",
+  "emoji": "⚪",
+  "description": "Tối giản sạch sẽ: không hiệu ứng mạnh, phụ đề tối giản chữ thường, tên người nói nhỏ gọn, zoom rất nhẹ — hợp chia sẻ chuyên gia, thương hiệu cá nhân",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.55,
+    "fit": "auto",
+    "captions": {
+      "top": 1240,
+      "size": 64,
+      "wordsPerPage": 4,
+      "uppercase": false,
+      "style": "minimal"
+    },
+    "autoZoom": [
+      1.0,
+      1.04
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#FFFFFF",
+    "accent": "#111111",
+    "avoidFaces": true,
+    "font": "Montserrat"
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "lowerThird",
+      "enabled": false,
+      "note": "Tên + vai trò",
+      "from": 0.3,
+      "to": 3.3,
+      "name": "✏️ HỌ TÊN",
+      "role": "✏️ Vai trò",
+      "size": 48,
+      "color": "#111111"
+    },
+    {
+      "type": "text",
+      "enabled": false,
+      "note": "Ý chính dạng chữ tự do nhỏ",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "text": "✏️ Ý chính",
+      "y": 260,
+      "size": 56,
+      "anim": "fade"
+    },
+    {
+      "type": "progress",
+      "color": "#FFFFFF",
+      "height": 6
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.55,
+      "duck": 0.24,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

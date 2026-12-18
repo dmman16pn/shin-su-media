@@ -1,0 +1,170 @@
+{
+  "name": "top5",
+  "group": "Kiến thức",
+  "emoji": "🏆",
+  "description": "Danh sách TOP / xếp hạng: hook chữ nhảy từng từ, mỗi câu một thẻ hạng số (5 → 1) tự lấy lời, CTA cuối — hợp top mẹo, top sản phẩm, top sai lầm",
+  "options": {
+    "speed": 1.1,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFC93C",
+    "accent": "#FF3B3B",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "kinetic",
+      "note": "Hook: dùng *dấu sao* quanh chữ cần tô nền",
+      "from": 0,
+      "to": "$s1.end",
+      "text": "{{s1.short}}",
+      "top": 260,
+      "size": 100
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "rank",
+      "note": "Hạng 5: chữ tự lấy từ câu 2 — rút gọn lại cho dễ đọc",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "rank": 5,
+      "label": "TOP",
+      "text": "{{s2}}",
+      "top": 200,
+      "size": 56
+    },
+    {
+      "type": "rank",
+      "note": "Hạng 4: chữ tự lấy từ câu 3 — rút gọn lại cho dễ đọc",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "rank": 4,
+      "label": "TOP",
+      "text": "{{s3}}",
+      "top": 200,
+      "size": 56
+    },
+    {
+      "type": "rank",
+      "note": "Hạng 3: chữ tự lấy từ câu 4 — rút gọn lại cho dễ đọc",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "rank": 3,
+      "label": "TOP",
+      "text": "{{s4}}",
+      "top": 200,
+      "size": 56
+    },
+    {
+      "type": "rank",
+      "note": "Hạng 2: chữ tự lấy từ câu 5 — rút gọn lại cho dễ đọc",
+      "from": "$s5.start",
+      "to": "$s5.end",
+      "rank": 2,
+      "label": "TOP",
+      "text": "{{s5}}",
+      "top": 200,
+      "size": 56
+    },
+    {
+      "type": "rank",
+      "note": "Hạng 1: chữ tự lấy từ câu 6 — rút gọn lại cho dễ đọc",
+      "from": "$s6.start",
+      "to": "$s6.end",
+      "rank": 1,
+      "label": "TOP",
+      "text": "{{s6}}",
+      "top": 200,
+      "size": 56
+    },
+    {
+      "type": "cta",
+      "enabled": false,
+      "note": "Bật khi trong lời có kêu gọi",
+      "items": [
+        {
+          "icon": "❤️",
+          "label": "Thả tim",
+          "at": "$end-2"
+        },
+        {
+          "icon": "🔖",
+          "label": "Lưu lại",
+          "at": "$end-1.5"
+        }
+      ]
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s3.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s4.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s5.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s6.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+.quotaChip,.qCard{--meter:#1454e2;--meterText:#0a3eb1;--meterBg:#edf5ff;--meterBorder:#c7deff}
+.lowQuota{--meter:#d96a09;--meterText:#923e00;--meterBg:#fff5e6;--meterBorder:#f3ce95}
+.quotaChip.outdated{--meterText:#66420a;--meterBg:#fff7e6;--meterBorder:#f6d595}
+.quotaChip{align-items:center;flex:none;gap:10px;padding:8px 14px;border-radius:18px;background:#fffffff5;color:var(--meterText);border:1px solid var(--meterBorder);box-shadow:0 4px 15px #2059ab21;text-align:left;font-variant-numeric:tabular-nums}
+.quotaChip:hover{background:var(--meterBg)}
+.quotaChip svg,.qPanel svg{width:18px;height:18px;flex:none}
+.quotaChip .qArrow{width:15px}
+.qRing{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;flex:none;background:conic-gradient(var(--meter) var(--left),#dbe7f8 0)}
+.qRing:after{content:'';width:17px;height:17px;background:white;border-radius:50%}
+.qText{display:grid;line-height:1.25;gap:2px}
+.qText b{font-size:15px;letter-spacing:-.2px}
+.qText small{font-size:13px;font-weight:550;color:#385379}
+.room header .quotaChip{margin-left:auto}
+.quotaChip.inStudio{margin-left:auto;background:var(--meterBg);box-shadow:none}
+.qPanel p{font-size:16px}
+.qPanel .qHint{padding:10px 12px;background:#fff5df;color:#79440f;border-radius:13px;font-weight:550}
+.qCard{margin-top:11px;padding:16px;border-radius:18px;background:var(--meterBg);border:1px solid var(--meterBorder)}
+.qCard>div,.qUpdate,.qPref b,.qPref>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qCard>div:first-child,.qUpdate{justify-content:space-between}
+.qCard b{font-size:16px;overflow-wrap:anywhere}
+.qCard strong{font-size:19px;color:var(--meterText)}
+.qCard>div{font-size:15px;font-weight:600}
+.qCard progress{display:block;width:100%;height:9px;appearance:none;border:none;border-radius:8px;background:#dae4f3;overflow:hidden;margin:11px 0 14px;accent-color:var(--meter)}
+.qCard progress::-webkit-progress-bar{background:#dae4f3}
+.qCard progress::-webkit-progress-value{background:var(--meter);border-radius:8px}
+.qCard progress::-moz-progress-bar{background:var(--meter)}
+.qPanel small{display:block;font-size:14px;color:#465f84;margin-top:5px}
+.qCard small{margin-left:26px}
+.qUpdate{margin:8px 0 14px}
+.qUpdate small{margin:0}
+.qUpdate button{min-height:40px;color:#1348ca}
+.qPref{border-top:1px solid var(--line);padding-top:16px}
+.qPref>div{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0}
+.qPref button{background:#eff5ff;color:#1e479c;min-height:42px}
+.qPref button[aria-pressed=true]{color:#fff;background:#1354da}
+.qPref [role=status]{color:#104ebf;font-weight:600}
+@media (min-width:821px) and (max-width:1120px){
+ .room header .status{padding:10px}
+ .room header .status span{display:none}
+}
+@media(max-width:820px){
+ .room header .quotaChip{position:absolute;left:50%;transform:translateX(-50%);top:100%;width:max-content;max-width:96%;justify-content:center;gap:6px;border-radius:30px;padding:6px 11px;min-height:36px}
+ .room header .quotaChip .qText{display:flex;align-items:center;gap:6px}
+ .room header .quotaChip b{font-size:14px}
+ .room header .quotaChip small{border-left:1px solid #b8cce5;padding-left:7px}
+ .room header .quotaChip .qRing{width:17px;height:17px}
+ .room header .quotaChip .qRing:after{width:10px;height:10px}
+ .room header .quotaChip .qArrow{display:none}
+ .talk .room header,.room:has(>.warning) header{margin-bottom:39px}
+ .workspace.keyboard .room header{margin-bottom:0}
+ .workspace.keyboard .room header .quotaChip{display:none}
+ .studio .vHead{gap:6px;flex-wrap:wrap}
+ .quotaChip.inStudio{padding:7px 9px;gap:5px;border-radius:13px}
+ .quotaChip.inStudio .qRing,.quotaChip.inStudio .qArrow{display:none}
+ .quotaChip.inStudio b{font-size:14px}
+ .quotaChip.inStudio small{font-size:12px}
+}
+@media(max-width:469px){
+ .studio .vHead .quotaChip{order:3;flex:1 0 100%;padding:6px 8px;min-height:35px;margin-top:3px}
+ .quotaChip.inStudio .qText{display:flex;align-items:center;justify-content:center;gap:9px}
+ .quotaChip.inStudio small{font-size:13px}
+ .studio .vHead .quotaChip .qArrow{display:block}
+ .qCard{padding:12px}
+}
+@media(max-width:355px){
+ .quotaChip .qText b{font-size:13px}
+ .quotaChip .qText small{font-size:12px}
+ .studio .vHead .quotaChip .qArrow{display:none}
+ .qPanel .qCard>div{font-size:14px}
+}
+@media(max-height:550px) and (max-width:820px) and (min-width:495px){
+ .home .room header .quotaChip{position:static;transform:none;margin:0;padding:6px 8px}
+ .home .room header .mobile:has(.brand){display:none}
+}

@@ -1,0 +1,100 @@
+{
+  "name": "podcastclip",
+  "group": "Nhân hiệu",
+  "emoji": "🎙️",
+  "description": "Trích đoạn podcast / phỏng vấn: phụ đề 2 dòng kiểu podcast (chữ chưa đọc mờ), tên khách mời, câu trích dẫn đắt giá, sóng âm",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -38,
+    "minSilence": 0.55,
+    "fit": "auto",
+    "captions": {
+      "top": 1250,
+      "size": 62,
+      "wordsPerPage": 7,
+      "uppercase": false,
+      "style": "podcast"
+    },
+    "autoZoom": [
+      1.0,
+      1.08
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.42
+  },
+  "theme": {
+    "primary": "#7CF0C4",
+    "accent": "#FF5A36",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "title",
+      "note": "Câu hỏi / chủ đề trích đoạn",
+      "from": 0,
+      "to": "$s1.end+0.5",
+      "text": "{{s1.upper}}",
+      "sub": "",
+      "top": 250,
+      "size": 66
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "lowerThird",
+      "enabled": false,
+      "note": "Tên + chức danh khách mời",
+      "from": "$s2.start",
+      "to": "$s2.start+4",
+      "name": "✏️ TÊN KHÁCH MỜI",
+      "role": "✏️ Chức danh"
+    },
+    {
+      "type": "quote",
+      "enabled": false,
+      "note": "Câu nói đắt giá nhất — chép đúng lời trong video",
+      "from": "$end-5",
+      "to": "$end-1",
+      "text": "✏️ Câu trích dẫn",
+      "author": "✏️ Tên người nói",
+      "top": 380
+    },
+    {
+      "type": "wave",
+      "enabled": false,
+      "note": "Sóng âm nhảy theo giọng",
+      "src": "main.mp4",
+      "top": 1580,
+      "height": 130,
+      "bars": 36
+    },
+    {
+      "type": "logo",
+      "enabled": false,
+      "src": "logo.png",
+      "position": "tr",
+      "size": 130
+    },
+    {
+      "type": "progress",
+      "color": "#7CF0C4"
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.55,
+      "duck": 0.24,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

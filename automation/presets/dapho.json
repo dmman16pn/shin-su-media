@@ -1,0 +1,124 @@
+{
+  "name": "dapho",
+  "group": "Bán hàng",
+  "emoji": "📦",
+  "description": "Đập hộp / mở hàng: hook tò mò, nổ emoji lúc mở hộp, checklist TRONG HỘP CÓ, chia đôi màn chi tiết, thẻ sản phẩm cuối",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1150,
+      "size": 82,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.12,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF6B00",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "Hook tò mò: 'Mở thử món … xem có gì'",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "📦",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "emoji",
+      "note": "Nổ emoji lúc mở hộp — chỉnh from khớp lúc mở",
+      "from": "$s2.start",
+      "to": "$s2.start+1.8",
+      "mode": "burst",
+      "emojis": "🎁 ✨ 🎉 ⭐",
+      "count": 20,
+      "x": 540,
+      "y": 860
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "checklist",
+      "enabled": false,
+      "note": "Liệt kê đúng những gì có trong hộp",
+      "from": "$s3.start",
+      "to": "$s4.end",
+      "title": "TRONG HỘP CÓ",
+      "items": [
+        "✏️ Món 1",
+        "✏️ Món 2",
+        "✏️ Món 3"
+      ],
+      "top": 200
+    },
+    {
+      "type": "split",
+      "enabled": false,
+      "note": "Chia đôi 2 clip chi tiết (cận cảnh) — bỏ file vào project",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "a": "canh1.mp4",
+      "b": "canh2.mp4",
+      "dir": "v",
+      "labels": [
+        "",
+        ""
+      ]
+    },
+    {
+      "type": "product",
+      "enabled": false,
+      "note": "Thẻ giá — CHỈ ghi giá thật",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "name": "✏️ TÊN SẢN PHẨM",
+      "price": "✏️ GIÁ",
+      "desc": "👉 Bấm giỏ hàng / nhắn tin đặt"
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.55
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

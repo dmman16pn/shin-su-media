@@ -1,0 +1,100 @@
+{
+  "name": "truyencamhung",
+  "group": "Nhân hiệu",
+  "emoji": "💡",
+  "description": "Câu nói truyền cảm hứng: màu điện ảnh, chữ nhảy từng từ mở đầu, phụ đề neon, vệt sáng phim, khung trích dẫn chốt cuối",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -38,
+    "minSilence": 0.6,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true,
+      "style": "neon"
+    },
+    "autoZoom": [
+      1.0,
+      1.06
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#FFD166",
+    "accent": "#EF476F",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video",
+      "look": "cinema",
+      "vignette": 0.45
+    },
+    {
+      "type": "lightLeak",
+      "note": "Vệt sáng phim lúc mở",
+      "from": 0,
+      "to": 1.6,
+      "seed": 4,
+      "opacity": 0.8
+    },
+    {
+      "type": "kinetic",
+      "note": "Câu mở — dùng *dấu sao* quanh chữ muốn tô nền",
+      "from": 0,
+      "to": "$s1.end",
+      "text": "{{s1.short}}",
+      "top": 300,
+      "size": 96,
+      "stagger": 0.2
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "quote",
+      "enabled": false,
+      "note": "Câu chốt cuối video — chép đúng lời",
+      "from": "$end-4",
+      "to": "$end",
+      "text": "✏️ Câu chốt",
+      "author": "",
+      "top": 400
+    },
+    {
+      "type": "transition",
+      "enabled": false,
+      "note": "Chuyển cảnh tối đen ở điểm cắt",
+      "at": "$s3.start",
+      "kind": "dip",
+      "dur": 0.6
+    },
+    {
+      "type": "endCard",
+      "enabled": false,
+      "note": "Thẻ kết kênh: sửa tên kênh / @, bỏ ảnh đại diện avatar.jpg vào project nếu có",
+      "from": "$end-2.5",
+      "to": "$end",
+      "name": "✏️ TÊN KÊNH",
+      "handle": "✏️ @kenh",
+      "sub": "",
+      "avatar": ""
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

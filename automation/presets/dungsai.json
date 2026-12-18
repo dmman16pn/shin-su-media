@@ -1,0 +1,115 @@
+{
+  "name": "dungsai",
+  "group": "Kiến thức",
+  "emoji": "⚖️",
+  "description": "Đúng – sai / so sánh: bảng 2 cột ❌ SAI – ✅ ĐÚNG hiện từng dòng, chữ vẽ tay gạch cách sai, checklist chốt — hợp mẹo, hướng dẫn tránh sai lầm",
+  "options": {
+    "speed": 1.08,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.12,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF3B3B",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "note",
+      "enabled": false,
+      "note": "Gạch cách làm sai",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "text": "✏️ Cách sai",
+      "kind": "crossed",
+      "top": 300
+    },
+    {
+      "type": "compare",
+      "note": "Bảng so sánh — mỗi dòng [cách sai, cách đúng]; chỉnh from/to theo lời",
+      "from": "$s3.start",
+      "to": "$end-2.5",
+      "left": "❌ SAI",
+      "right": "✅ ĐÚNG",
+      "rows": [
+        [
+          "✏️ Sai 1",
+          "✏️ Đúng 1"
+        ],
+        [
+          "✏️ Sai 2",
+          "✏️ Đúng 2"
+        ]
+      ],
+      "top": 220,
+      "stagger": 1
+    },
+    {
+      "type": "checklist",
+      "enabled": false,
+      "from": "$end-2.5",
+      "to": "$end",
+      "title": "NHỚ NHA",
+      "items": [
+        "✏️ Việc nên làm",
+        "❌ ✏️ Việc tránh"
+      ],
+      "top": 220
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$s3.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

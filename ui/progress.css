@@ -1,0 +1,33 @@
+.studio .vResult.running{border-color:#b8d6ff;background:linear-gradient(120deg,#fff 45%,#f7fbff);box-shadow:0 4px 15px #144fa70c}
+.studio .jobMeter,.studio .uploadMeter{margin:13px 0 11px;padding:15px 18px;border-radius:16px;background:linear-gradient(130deg,#eef7ff,#edf3ff);border:1px solid #d6e7ff}
+.timeTop,.timeTop span,.timeRow,.timeRow b,.timeLearn label{display:flex;align-items:center;gap:8px}
+.timeTop,.timeRow{justify-content:space-between;gap:14px}
+.timeTop span,.timeTop b{font-size:16px;font-weight:650;color:#114abf}
+.timeTop strong{font-size:26px;line-height:1.18;letter-spacing:-.03em;color:#0a4eea;font-variant-numeric:tabular-nums;flex:none}
+.timingTrack{height:10px;overflow:hidden;border-radius:10px;background:#d6e4f7;margin:12px 0 13px}
+.timingTrack i{display:block;border-radius:inherit;background:linear-gradient(95deg,#1355fb,#0089f6 75%,#18b3ec);height:100%;transition:width .65s ease-out}
+.timeRow b{font-size:15px;color:#0d3468;font-weight:650}
+.timeRow b svg{width:17px}
+.timeRow small,.progressInfo,.uploadMeter small{font-size:14px;color:#405d81}
+.progressInfo{display:block;margin-top:7px}
+.timeRow{flex-wrap:wrap;row-gap:4px}
+.studio .vOutcome .vStage{flex-wrap:wrap}
+.doneTime{color:#146646;font-weight:600;font-size:14px;padding:3px 8px;border-radius:8px;background:#e7f9f1}
+.timeLearn label{cursor:pointer;font-size:14px;margin-top:8px}
+.timeLearn input{flex:none;margin:0}
+.timeLearn small{display:block;margin-top:3px}
+.progressSummary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;flex:1;text-align:left;gap:5px 16px}
+.progressSummary span:last-child{font-weight:670}
+.studio .uploadMeter{margin:0}
+@media(max-width:690px){
+ .studio .jobMeter,.studio .uploadMeter{padding:13px;margin:12px 0}
+ .timeTop{gap:7px}
+ .timeTop strong{font-size:23px}
+ .timeTop span{font-size:15px;line-height:1.35}
+ .timeTop span svg{display:none}
+ .timeRow b,.timeRow small{font-size:14px}
+ .timeRow{gap:4px 16px}
+ .studio .vResult.running .vText{margin-bottom:0}
+ .timingTrack{height:9px}
+ .progressSummary{font-size:14px}
+}

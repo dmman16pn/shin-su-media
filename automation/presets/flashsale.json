@@ -1,0 +1,125 @@
+{
+  "name": "flashsale",
+  "group": "Bán hàng",
+  "emoji": "⚡",
+  "description": "Flash sale / tóm tắt livestream: banner sale, tem giá nổ, đồng hồ đếm ngược, phụ đề bật từng chữ, mưa emoji — BẮT BUỘC điền giá & thời hạn thật",
+  "options": {
+    "speed": 1.12,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1150,
+      "size": 84,
+      "wordsPerPage": 3,
+      "uppercase": true,
+      "style": "pop"
+    },
+    "autoZoom": [
+      1.18,
+      1.0,
+      1.1
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF1E56",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "banner",
+      "note": "Chỉ ghi khi có chương trình thật",
+      "from": 0,
+      "to": "$s1.end",
+      "text": "✏️ ⚡ FLASH SALE",
+      "top": 150,
+      "size": 80
+    },
+    {
+      "type": "priceTag",
+      "enabled": false,
+      "note": "Tem giảm giá — CHỈ số thật",
+      "from": "$s2.start",
+      "to": "$s4.end",
+      "text": "✏️ -?%",
+      "sub": "GIẢM",
+      "x": 700,
+      "y": 300,
+      "size": 300
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "timer",
+      "enabled": false,
+      "note": "Đếm ngược thời gian còn lại (giây) — đúng thời hạn thật",
+      "from": "$s3.start",
+      "to": "$end-3.5",
+      "style": "digital",
+      "startSec": 3600,
+      "endSec": 3000,
+      "label": "✏️ Còn lại",
+      "top": 1440
+    },
+    {
+      "type": "product",
+      "note": "Thẻ giá cuối — BẮT BUỘC sửa tên/giá thật (hoặc enabled:false)",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "name": "✏️ TÊN SẢN PHẨM",
+      "oldPrice": "",
+      "price": "✏️ GIÁ",
+      "desc": "👉 Bấm giỏ hàng ngay"
+    },
+    {
+      "type": "emoji",
+      "note": "Mưa emoji lúc chốt",
+      "from": "$end-3.5",
+      "to": "$end",
+      "mode": "rain",
+      "emojis": "🔥 💥 🛒",
+      "count": 16
+    },
+    {
+      "type": "progress",
+      "color": "#FF1E56"
+    },
+    {
+      "type": "flash",
+      "at": "$s1.end"
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "sfx",
+      "at": "$end-3.5",
+      "src": "assets/sfx/cash.wav",
+      "volume": 0.6
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

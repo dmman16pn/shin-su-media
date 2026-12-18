@@ -1,0 +1,137 @@
+{
+  "name": "nauan",
+  "group": "Kiến thức",
+  "emoji": "🍳",
+  "description": "Công thức nấu ăn: checklist nguyên liệu, thẻ BƯỚC tự lấy lời, đồng hồ thời gian nấu, cận cảnh nền mờ cho clip ngang — không nói công dụng chữa bệnh",
+  "options": {
+    "speed": 1.08,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFD23F",
+    "accent": "#EE6C4D",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "Hook: món ăn thành phẩm",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "🍳",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "checklist",
+      "enabled": false,
+      "note": "Nguyên liệu thật + định lượng",
+      "from": "$s2.start",
+      "to": "$s2.end+1",
+      "title": "NGUYÊN LIỆU",
+      "items": [
+        "✏️ Nguyên liệu 1",
+        "✏️ Nguyên liệu 2",
+        "✏️ Nguyên liệu 3"
+      ],
+      "top": 200,
+      "stagger": 0.4
+    },
+    {
+      "type": "rank",
+      "note": "Bước 2: tự lấy câu 3",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "rank": 2,
+      "label": "BƯỚC",
+      "text": "{{s3}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "rank",
+      "note": "Bước 3: tự lấy câu 4",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "rank": 3,
+      "label": "BƯỚC",
+      "text": "{{s4}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "rank",
+      "note": "Bước 4: tự lấy câu 5",
+      "from": "$s5.start",
+      "to": "$s5.end",
+      "rank": 4,
+      "label": "BƯỚC",
+      "text": "{{s5}}",
+      "top": 200,
+      "size": 54
+    },
+    {
+      "type": "timer",
+      "enabled": false,
+      "note": "Thời gian nấu thật (giây)",
+      "from": "$s4.start",
+      "to": "$s4.end",
+      "startSec": 0,
+      "endSec": 600,
+      "label": "✏️ Nấu 10 phút",
+      "top": 1440
+    },
+    {
+      "type": "blurFrame",
+      "enabled": false,
+      "note": "Chèn clip quay NGANG (cận cảnh) giữa màn, nền mờ — bỏ file vào project",
+      "from": "$s5.start",
+      "to": "$s5.end",
+      "src": "canh-ngang.mp4",
+      "start": 0,
+      "muted": true
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

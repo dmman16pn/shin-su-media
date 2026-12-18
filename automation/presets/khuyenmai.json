@@ -1,0 +1,134 @@
+{
+  "name": "khuyenmai",
+  "group": "Bán hàng",
+  "emoji": "🏷️",
+  "description": "Khuyến mãi cửa hàng: hook deal, banner giảm giá, danh sách deal, thẻ giá, nút ghé cửa hàng / nhắn Zalo",
+  "options": {
+    "speed": 1.1,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end"
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#E3262F",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "Hook deal: nêu ưu đãi thật (ngày, mức giảm)",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "🔥 ✏️ CHỈ HÔM NAY",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "transition",
+      "at": "$s1.end",
+      "kind": "flash",
+      "dur": 0.4
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "banner",
+      "note": "Mức giảm THẬT — không bịa",
+      "from": "$s2.start",
+      "to": "$s2.end+0.5",
+      "text": "✏️ GIẢM ĐẾN …%",
+      "top": 160,
+      "bg": "#E3262F"
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/hit.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "steps",
+      "enabled": false,
+      "note": "Danh sách deal (mỗi dòng 1 món + giá thật)",
+      "from": "$s3.start",
+      "to": "$end-3.6",
+      "title": "🎁 DEAL HÔM NAY",
+      "items": [
+        "✏️ Món 1 – giá",
+        "✏️ Món 2 – giá",
+        "✏️ Món 3 – giá"
+      ],
+      "top": 220,
+      "stagger": 0.6
+    },
+    {
+      "type": "product",
+      "note": "Thẻ giá — BẮT BUỘC sửa tên/giá thật hoặc tắt",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "image": "",
+      "name": "✏️ TÊN SẢN PHẨM",
+      "oldPrice": "",
+      "price": "✏️ GIÁ",
+      "badge": "SALE",
+      "desc": "👉 Ghé cửa hàng / nhắn Zalo đặt"
+    },
+    {
+      "type": "sfx",
+      "at": "$end-3.5",
+      "src": "assets/sfx/cash.wav",
+      "volume": 0.6
+    },
+    {
+      "type": "cta",
+      "items": [
+        {
+          "icon": "🏪",
+          "label": "Ghé cửa hàng",
+          "at": "$end-2.5"
+        },
+        {
+          "icon": "💬",
+          "label": "Nhắn Zalo đặt",
+          "at": "$end-1.8"
+        }
+      ],
+      "top": 640,
+      "enabled": false,
+      "note": "Tắt mặc định vì đè thẻ giá cuối video; bật khi không dùng thẻ giá"
+    },
+    {
+      "type": "lightLeak",
+      "enabled": false,
+      "from": 0,
+      "to": 1.2,
+      "seed": 4
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

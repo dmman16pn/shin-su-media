@@ -1,0 +1,2 @@
+#!/bin/bash
+exec node "$(dirname "$(readlink -f "$0")")/bin/vk.mjs" "$@"

@@ -1,0 +1,118 @@
+{
+  "name": "reviewcuahang",
+  "group": "Bán hàng",
+  "emoji": "🏪",
+  "description": "Review cửa hàng: nói tới món nào tự hiện thẻ tên + giá + tem giá món đó (theo bảng sản phẩm). Dùng được 1 video, nhiều clip có thoại, hoặc nhiều clip + lồng voice (tự đặt cảnh theo lời)",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1250,
+      "size": 74,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.0,
+      1.07
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.5,
+    "maxShot": 3.5,
+    "clipVolume": 0.12
+  },
+  "theme": {
+    "primary": "#FFD23F",
+    "accent": "#FF4D6D",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video",
+      "look": "bright"
+    },
+    {
+      "type": "hook",
+      "note": "Hook mở đầu — sửa line1 thành tên tiệm cho hút",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "REVIEW TIỆM",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "$products",
+      "note": "Thẻ sản phẩm tự gắn khi nói tới tên (bảng ở tab 🛒 Sản phẩm)",
+      "card": {
+        "top": 1000,
+        "color": "#FF4D6D",
+        "size": 58
+      },
+      "tag": {
+        "shape": "burst",
+        "x": 790,
+        "y": 330,
+        "size": 230,
+        "rotate": 8,
+        "color": "#FFD23F",
+        "textColor": "#111111"
+      },
+      "sfx": "assets/sfx/pop.wav",
+      "sfxVolume": 0.5,
+      "dur": 3.2,
+      "count": true
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "pin",
+      "enabled": false,
+      "note": "Địa chỉ tiệm cuối video — BẬT và sửa tên/địa chỉ thật",
+      "from": "$end-4",
+      "to": "$end",
+      "place": "✏️ Tên cửa hàng",
+      "address": "✏️ Địa chỉ · giờ mở cửa",
+      "top": 300
+    },
+    {
+      "type": "cta",
+      "items": [
+        {
+          "icon": "📍",
+          "label": "Ghé tiệm ngay",
+          "at": "$end-3"
+        },
+        {
+          "icon": "💬",
+          "label": "Nhắn tin hỏi giá",
+          "at": "$end-2.3"
+        }
+      ],
+      "top": 640
+    },
+    {
+      "type": "progress",
+      "color": "#FFD23F"
+    },
+    {
+      "type": "music",
+      "note": "Nhạc nền TỰ HẠ khi có lời nói (file mẫu tự tổng hợp, không bản quyền). Muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

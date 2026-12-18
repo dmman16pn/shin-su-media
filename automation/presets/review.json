@@ -1,0 +1,146 @@
+{
+  "name": "review",
+  "group": "Bán hàng",
+  "emoji": "⭐",
+  "description": "Review / ăn thử (ăn vặt, mỹ phẩm, đồ gia dụng): hook câu hỏi, thẻ chấm điểm, chữ vẽ tay nhấn, thẻ giá cuối",
+  "options": {
+    "speed": 1.15,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.4,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 82,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.18,
+      1.0
+    ],
+    "zoomStart": "$s1.end"
+  },
+  "theme": {
+    "primary": "#FFB020",
+    "accent": "#FF3B3B",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "🤔 ✏️ ĂN THỬ",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "transition",
+      "at": "$s1.end",
+      "kind": "zoom",
+      "dur": 0.4
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "chip",
+      "note": "Chấm điểm THẬT theo cảm nhận",
+      "from": "$s2.start",
+      "to": "$end-3.6",
+      "text": "😋 VỊ: ✏️/10",
+      "top": 150
+    },
+    {
+      "type": "sfx",
+      "at": "$s2.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "chip",
+      "from": "$s3.start",
+      "to": "$end-3.6",
+      "text": "💰 GIÁ: ✏️/10",
+      "top": 262
+    },
+    {
+      "type": "sfx",
+      "at": "$s3.start",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "chip",
+      "enabled": false,
+      "from": "$s4.start",
+      "to": "$end-3.6",
+      "text": "✨ ✏️: ✏️/10",
+      "top": 374
+    },
+    {
+      "type": "note",
+      "enabled": false,
+      "note": "Nhấn kết luận",
+      "from": "$s5.start",
+      "to": "$s5.end",
+      "text": "✏️ ĐÁNG MUA!",
+      "kind": "circle",
+      "top": 500
+    },
+    {
+      "type": "spot",
+      "enabled": false,
+      "note": "Khoanh chi tiết sản phẩm",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "kind": "circle",
+      "x": 390,
+      "y": 800,
+      "w": 300,
+      "h": 300,
+      "label": "✏️"
+    },
+    {
+      "type": "product",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "image": "",
+      "name": "✏️ TÊN SẢN PHẨM",
+      "price": "✏️ GIÁ",
+      "desc": "👉 Bấm giỏ hàng"
+    },
+    {
+      "type": "sfx",
+      "at": "$end-3.5",
+      "src": "assets/sfx/cash.wav",
+      "volume": 0.6
+    },
+    {
+      "type": "cta",
+      "items": [
+        {
+          "icon": "🛒",
+          "label": "Bấm giỏ hàng",
+          "at": "$end-2.4"
+        }
+      ],
+      "top": 640,
+      "enabled": false,
+      "note": "Tắt mặc định vì đè thẻ giá cuối video; bật khi không dùng thẻ giá"
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

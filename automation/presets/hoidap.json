@@ -1,0 +1,92 @@
+{
+  "name": "hoidap",
+  "group": "Kiến thức",
+  "emoji": "❓",
+  "description": "Hỏi – đáp: bong bóng câu hỏi kiểu “Trả lời bình luận”, câu trả lời gõ máy, phụ đề karaoke, checklist chốt ý",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 80,
+      "wordsPerPage": 3,
+      "uppercase": true
+    },
+    "autoZoom": [
+      1.1,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#3A86FF",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "comment",
+      "note": "Câu hỏi THẬT của người xem — chép nguyên văn",
+      "from": 0,
+      "to": "$s2.end",
+      "platform": "tiktok",
+      "name": "✏️ Tên người hỏi",
+      "text": "✏️ Câu hỏi",
+      "top": 260
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "typewriter",
+      "enabled": false,
+      "note": "Ý trả lời chính gõ từng chữ",
+      "from": "$s3.start",
+      "to": "$s4.end",
+      "text": "✏️ Câu trả lời ngắn",
+      "top": 300,
+      "size": 64
+    },
+    {
+      "type": "checklist",
+      "enabled": false,
+      "note": "Chốt ý: ✅ nên / ❌ không nên",
+      "from": "$end-4",
+      "to": "$end",
+      "title": "GHI NHỚ",
+      "items": [
+        "✏️ Nên …",
+        "❌ ✏️ Không nên …"
+      ],
+      "top": 220
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "sfx",
+      "at": "$0",
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

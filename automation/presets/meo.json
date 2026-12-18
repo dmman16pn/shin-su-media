@@ -1,0 +1,166 @@
+{
+  "name": "meo",
+  "group": "Kiến thức",
+  "emoji": "🧹",
+  "description": "Video mẹo vặt (Minh Mẫn Mẹo / Mẹo Shin Su / Trùm Mẹo): hook chữ lớn, phụ đề karaoke, zoom theo câu, CTA cuối",
+  "options": {
+    "speed": 1.1,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1130,
+      "size": 86,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end",
+    "zoomY": 0.5
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF3B3B",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "HOOK 2-3s đầu: sửa line1/line2. Muốn đưa cảnh kết quả lên đầu: thêm broll {src:'main.mp4', start:<giây>, scale:1.5, x:0.5, y:0.6}",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "chip",
+      "enabled": false,
+      "note": "Thẻ nguyên liệu/bước — bật lên, sửa chữ, giờ hiện. Thẻ sau đặt top cộng thêm 112",
+      "from": "$s2.start",
+      "to": "$s3.end",
+      "text": "🌿 NGUYÊN LIỆU 1",
+      "top": 150
+    },
+    {
+      "type": "chip",
+      "enabled": false,
+      "from": "$s2.end",
+      "to": "$s3.end",
+      "text": "🧄 NGUYÊN LIỆU 2",
+      "top": 262
+    },
+    {
+      "type": "banner",
+      "enabled": false,
+      "note": "Câu chốt nhấn mạnh",
+      "from": "$end-3.5",
+      "to": "$end-2.4",
+      "text": "⚡ LÀM LIỀN KẺO TRỄ!",
+      "top": 150
+    },
+    {
+      "type": "cta",
+      "enabled": false,
+      "note": "Bật khi trong lời có kêu gọi thả tim/lưu/theo dõi; chỉnh 'at' khớp lúc nói",
+      "items": [
+        {
+          "icon": "❤️",
+          "label": "Thả tim",
+          "at": "$end-2.4"
+        },
+        {
+          "icon": "🔖",
+          "label": "Lưu lại",
+          "at": "$end-1.9"
+        },
+        {
+          "icon": "➕",
+          "label": "Theo dõi",
+          "at": "$end-1.4"
+        },
+        {
+          "icon": "↗️",
+          "label": "Chia sẻ",
+          "at": "$end-0.9"
+        }
+      ]
+    },
+    {
+      "type": "pip",
+      "enabled": false,
+      "note": "Video có avatar dán sẵn ở góc: bật để avatar đứng yên khi zoom. rect = [trái, trên, phải, dưới] theo tỉ lệ khung",
+      "src": "main.mp4",
+      "rect": [
+        0.694,
+        0.756,
+        1,
+        1
+      ]
+    },
+    {
+      "type": "freeze",
+      "enabled": false,
+      "note": "Đóng băng khoảnh khắc kết quả (pattern interrupt): frameAt = giây có cảnh đẹp",
+      "from": "$end-4",
+      "to": "$end-3",
+      "frameAt": "$end-1",
+      "frameStyle": "photo"
+    },
+    {
+      "type": "note",
+      "enabled": false,
+      "note": "Chữ vẽ tay nhấn mạnh (vd SAI vs ĐÚNG)",
+      "from": "$s2.start",
+      "to": "$s2.end",
+      "text": "✏️ CHỮ CẦN NHẤN",
+      "kind": "highlight",
+      "top": 300
+    },
+    {
+      "type": "spot",
+      "enabled": false,
+      "note": "Khoanh / chỉ mũi tên vào chỗ cần nhìn — chỉnh x,y,w,h bằng xem trước",
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "kind": "circle",
+      "x": 390,
+      "y": 900,
+      "w": 300,
+      "h": 260,
+      "label": "CHỖ NÀY!"
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "flash",
+      "at": "$s1.end"
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "audio",
+      "enabled": false,
+      "note": "Tiếng nền/nhạc: bỏ file vào thư mục project rồi sửa src",
+      "src": "assets/sfx/rain.wav",
+      "from": 0,
+      "to": "$s1.end",
+      "volume": 0.25,
+      "fadeOut": 0.4
+    }
+  ]
+}

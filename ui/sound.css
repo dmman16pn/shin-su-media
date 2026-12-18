@@ -1,0 +1,108 @@
+.studio .vTabs button{min-width:0;position:relative}
+.videoModes,.sourceFields,.sceneGrid,.driveStats,.voicePage{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.videoModes{margin-bottom:16px}
+.videoModes button,.audioHero,.audioBtn,.soundActions,.rootActions,.channelMovie,.scenes .vTitle b,.scriptBox label.tempo{display:flex;align-items:center;gap:9px}
+.videoModes button,.audioBtn,.soundCard,.channelMovie,.audioHero,.drivePage .scenes,.voiceLeft{border:1px solid #d5e4fa;border-radius:18px;color:var(--ink);background:white}
+.videoModes button{min-height:72px;padding:10px 8px;line-height:1.35}
+.videoModes button svg,.scenes .vTitle svg,.soundActions svg,.audioBtn svg{width:21px;height:21px;color:#185bea;flex:none}
+.videoModes button span{text-align:left}
+.videoModes button small{display:block;font-weight:500;color:var(--muted);margin-top:2px;font-size:13px}
+.videoModes button[aria-pressed=true],.audioBtn[aria-pressed=true]{color:#084bc9;border-color:#4786f9;box-shadow:inset 0 0 0 1px #4786f9;background:#eef6ff}
+.videoModes button:hover,.audioBtn:hover{border-color:#5993fa;background:#f2f8ff}
+.voicePage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.voiceLeft,.drivePage .scenes,.soundCard,.channelMovie{padding:18px;margin-bottom:14px}
+.audioHero{background:linear-gradient(110deg,#e4f3ff,#f1f3ff);padding:16px;gap:13px}
+.audioHero>svg{color:white;background:linear-gradient(145deg,#15aaff,#163bed);width:46px;height:46px;flex:none;padding:10px;border-radius:14px}
+.audioHero button{margin-left:auto}
+.audioHero h3,.voicePage h3{font-size:19px}
+.scriptBox,.soundInput,.scenes{min-width:0;display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+.scriptBox{margin:12px 0}
+.studio .soundInput .scriptBox{margin:0}
+.studio .scriptBox label,.drivePage label,.soundInput label{font-weight:620;color:var(--ink);min-width:0}
+.studio :is(.voicePage,.drivePage) :is(input:not([type=checkbox],[type=range]),select,textarea){font-weight:450;border:1px solid #c5d8ef;min-height:46px;margin-top:6px;padding:10px 12px;width:100%;border-radius:12px;background:#fff;color:var(--ink);font-size:16px}
+.studio .scriptBox .tempo input[type=range]{accent-color:#1357ed;flex:1;min-width:48px;width:auto;padding:0;margin:0;height:28px;min-height:32px;box-shadow:none}
+.studio .scriptBox .vCheck{display:flex;align-items:center;gap:7px;font-weight:500}
+.studio .scriptBox .vCheck input{accent-color:var(--blue);width:18px;height:18px}
+.studio :is(.scenes,.soundCard,.voicePage,.drivePage,.soundInput) small{color:var(--muted);font-size:14px;line-height:1.45;font-weight:450}
+.studio .soundCard small{display:block;margin-top:6px}
+.studio small.warnSound,.studio .scenes [role=alert]{color:#955600}
+.studio :is(.soundCard,.soundInput) audio{margin:10px 0 2px;width:100%;max-width:100%;min-width:0;display:block}
+.audioBtn{background:#edf5ff;color:#174ec1;padding:9px 14px;min-height:44px;justify-content:center;flex:1;border-radius:13px}
+.studio .soundInput label.audioPick{display:flex;flex-direction:column;gap:7px;position:relative;cursor:pointer;justify-content:center;align-items:center;border:1px dashed #7daefa;border-radius:16px;background:#f4f9ff;min-height:158px;color:#1357ca;padding:16px;text-align:center}
+.audioPick:focus-within{outline:2px solid #468dff}
+.audioPick input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.soundActions,.rootActions{margin:10px 0;flex-wrap:wrap;justify-content:space-between}
+.soundActions .primary{flex:1;min-height:44px}
+.soundActions .primary svg{color:white}
+.soundActions a,.channelMovie a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;font-weight:650}
+.studio .soundCard .vTitle b{font-size:17px}
+.driveStats{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
+.driveStats>div{border-radius:12px;background:#eff6ff;text-align:center;padding:10px 2px}
+.driveStats b{font-size:19px;color:#1253cd}
+.driveStats div:last-child b{color:#985000}
+.studio .driveStats small{margin-top:0}
+.rootActions{border-top:1px solid #e3eefc;gap:6px;justify-content:flex-start;margin-bottom:0}
+.rootActions button{padding:0 8px;font-size:14px}
+.rootActions button:last-child{color:#aa3941;margin-left:auto}
+.editOptions .scenes{border-top:1px solid #d2e0f2;padding-top:14px;margin-top:14px}
+.scenes .soundActions{margin:0}
+.scenes .vTitle b{font-size:16px;color:#163975;gap:5px}
+.sourceFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio .scenes select{appearance:auto;min-width:0;padding-inline:8px}
+.sceneGrid{gap:8px}
+.drivePage .sceneGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+.sceneGrid button{display:grid;position:relative;background:#f2f7ff;overflow:hidden;gap:0;border:2px solid transparent;border-radius:13px;min-width:0;width:100%;padding:0;align-content:start;grid-template-columns:minmax(0,1fr)}
+.sceneGrid img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#e1ebfc}
+.sceneGrid span,.sceneGrid svg{position:absolute;border-radius:7px;color:white;padding:2px 4px;top:6px}
+.sceneGrid span{background:#102343bf;font-size:12px;right:5px}
+.sceneGrid svg{background:#1056e8;left:5px;width:22px;height:22px}
+.sceneGrid b{font-size:12px;color:#193965;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:6px}
+.sceneGrid button[aria-pressed=true]{border-color:#1260f4;background:#ddeaff}
+.driveSubmit{width:100%}
+.channelMovie{display:grid;gap:10px}
+.channelMovie video{width:100%;max-height:380px;border-radius:14px;background:#0e1d3e}
+@media(max-width:850px){
+ .studio .vTabs button{padding:4px 1px;font-size:13px;flex-direction:column;gap:4px;white-space:normal;line-height:1.15}
+ .studio .vTabs button svg{display:block;width:19px;height:19px}
+ .studio .vTabs .dot{position:absolute;right:4px;top:4px}
+ .videoModes button{flex-direction:column;gap:4px}
+ .videoModes button span{text-align:center}
+ .voicePage{gap:12px}
+}
+@media(max-width:690px){
+ .studio .vTabs button{font-size:12px;min-height:58px}
+ .videoModes{gap:6px;margin-bottom:12px}
+ .videoModes button{padding:7px 0;font-size:14px;min-height:60px;border-radius:14px}
+ .videoModes button small{display:none}
+ .voicePage{grid-template-columns:minmax(0,1fr)}
+ .drivePage .sceneGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .voiceLeft,.soundCard,.channelMovie,.drivePage .scenes,.audioHero{padding:12px}
+ .soundActions :is(.primary,.audioBtn){padding:8px 6px;font-size:14px}
+ .driveStats{gap:4px}
+ .driveStats b{font-size:15px}
+ .studio .driveStats small{font-size:11px}
+ .rootActions button{font-size:13px;padding:0 3px}
+ .studio .soundInput .vSwitch button{font-size:14px;padding:0 2px}
+}
+@media(max-width:365px){
+ .videoModes button{font-size:13px}
+ .studio .vTabs button{font-size:11px}
+ .driveStats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .audioHero{gap:7px}
+ .audioHero>svg{width:34px;height:34px;padding:7px}
+}
+
+.speechReview section{border-left:3px solid #5597f1;background:#f1f7ff;border-radius:10px;margin:9px 0;padding:11px 13px;font-size:15px;overflow-wrap:anywhere}
+.speechReview section.qUncertain{background:#fff7e9;border-color:#e9a242}
+.speechReview section>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.speechReview .vText{padding:4px 0}
+.speechReview section p{margin:7px 0 1px;white-space:pre-line}
+.speechReview p strong{display:block;font-size:13px}
+.newReading .audioBtn{width:100%;margin-top:10px}
+
+.voiceProfiles{display:grid;gap:6px;min-width:0}
+.voiceProfiles>b{color:var(--ink);font-weight:650}
+.voiceProfiles .vSwitch{width:100%;min-width:0}
+.voiceProfiles .vSwitch button{padding:5px;min-height:42px;min-width:0;font-size:15px}
+.voiceProfiles small{color:var(--muted);font-size:14px;line-height:1.4}
+@media(max-width:360px){.voiceProfiles .vSwitch button{font-size:14px;padding:4px}}

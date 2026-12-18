@@ -1,0 +1,4 @@
+# Keep the exact bytes and intentional final newlines of versioned master prompts.
+server/studio/prompts/*.txt -text whitespace=-blank-at-eof
+*.png binary
+*.shortcut binary

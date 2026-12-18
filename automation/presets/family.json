@@ -1,0 +1,102 @@
+{
+  "name": "family",
+  "group": "Giải trí",
+  "emoji": "👨‍👩‍👧",
+  "description": "Minh Mẫn Family (video gia đình Flow 16s, bé Dâu): giữ nguyên nhịp diễn (không cắt lặng), hook chữ to 0–2,5s, phụ đề bật từng cụm màu hồng, zoom đẩy vào mặt bé ở nhịp phản ứng, SFX dễ thương (pop/boing/sparkle) đúng nhịp, emoji nhỏ ở payoff, nhạc vui tự hạ khi nói. KHÔNG chuyển cảnh/flash ở giây 8 (chỗ nối 2 cảnh phải vô hình). Sếp góp ý 03/11/2026: video phải như editor chuyên nghiệp đã edit. | 03/11 sau review MF-0008 (64đ): phụ đề trọn câu ở ~73% chiều cao, lời bé tô màu, hook 1 dòng gây tò mò, 2 cỡ zoom, CTA theo dõi cuối. | GIỮ MÀU GỐC (Sếp 03/11: màu Flow đã đẹp, chỉ thêm hiệu ứng edit — không look/sáng/tương phản/bão hoà/viền tối/làm nét). | 09/11 (Sếp: VID-0222 còn 13s, mất nội dung): ĐỦ 16s — tắt tightSrt (cắt khe lặng 15% ăn mất giây bé diễn biểu cảm) và speed 1 (1.04 làm hụt 0,6s).",
+  "options": {
+    "speed": 1,
+    "cutSilence": false,
+    "fit": "cover",
+    "captions": {
+      "top": 1390,
+      "size": 78,
+      "wordsPerPage": 4,
+      "uppercase": false,
+      "style": "pop",
+      "font": "Nunito"
+    },
+    "autoZoom": [
+      1.1,
+      1.18
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45,
+    "giuMau": true,
+    "tightSrt": false
+  },
+  "theme": {
+    "primary": "#FFFFFF",
+    "accent": "#FF4F9A",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "note": "HOOK 0–2,5s: CHỈ 1 dòng (line2) ≤8 từ, hé lộ cái đắt nhất (vd điều kiện/câu chốt của bé), không chỉ tả lại câu hỏi",
+      "from": 0,
+      "to": 2.5,
+      "line1": "",
+      "line2": "{{s1.short}}",
+      "top": 240
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "sfx",
+      "at": 0.05,
+      "src": "assets/sfx/pop.wav",
+      "volume": 0.45
+    },
+    {
+      "type": "emoji",
+      "note": "Emoji nhỏ ở payoff — chỉnh from/to khớp lúc bé chốt câu",
+      "from": "$end-2.6",
+      "to": "$end",
+      "mode": "burst",
+      "emojis": "😂 🥰 💕 👏",
+      "count": 10,
+      "x": 540,
+      "y": 760
+    },
+    {
+      "type": "sfx",
+      "at": "$end-2.6",
+      "src": "assets/sfx/sparkle.wav",
+      "volume": 0.4
+    },
+    {
+      "type": "cta",
+      "note": "Kêu gọi theo dõi Dâu ở cuối — đặt bên PHẢI (top 640, left 700): góc trái trên là chỗ thẻ chip của đạo diễn AI (MF-0008 bị đè) | 06/11: left 700→470 (review: \"Thả tim\" bị mép phải cắt cụt, lấn cột nút like của Reels/TikTok)",
+      "items": [
+        {
+          "icon": "❤️",
+          "label": "Thả tim",
+          "at": "$end-2.2"
+        },
+        {
+          "icon": "➕",
+          "label": "Theo dõi Dâu",
+          "at": "$end-1.6"
+        }
+      ],
+      "top": 640,
+      "left": 470
+    },
+    {
+      "type": "music",
+      "enabled": true,
+      "note": "Nhạc vui tự hạ khi có lời (Flow tạo khung sạch không nhạc)",
+      "src": "assets/music/vui-ve-120.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.4,
+      "duck": 0.12,
+      "fadeIn": 0.3,
+      "fadeOut": 1.0
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "name": "vlog",
+  "group": "Giải trí",
+  "emoji": "🎒",
+  "description": "Vlog đời thường: vệt sáng mở đầu, ghim địa điểm, đồng hồ giờ trong ngày, phụ đề tối giản chữ thường, nhạc nền tự hạ khi nói",
+  "options": {
+    "speed": 1.05,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1220,
+      "size": 66,
+      "wordsPerPage": 4,
+      "uppercase": false,
+      "style": "minimal"
+    },
+    "autoZoom": [
+      1.0,
+      1.07
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#FFE8A3",
+    "accent": "#FF7F50",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video",
+      "look": "warm"
+    },
+    {
+      "type": "lightLeak",
+      "from": 0,
+      "to": 1.5,
+      "seed": 7,
+      "opacity": 0.85
+    },
+    {
+      "type": "kinetic",
+      "note": "Câu mở vlog",
+      "from": 0,
+      "to": "$s1.end",
+      "text": "{{s1.short}}",
+      "uppercase": false,
+      "top": 300,
+      "size": 88,
+      "font": "Nunito"
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "pin",
+      "enabled": false,
+      "note": "Địa điểm thật",
+      "from": "$s2.start",
+      "to": "$s2.start+3",
+      "place": "✏️ Tên địa điểm",
+      "address": "✏️ Tỉnh / thành",
+      "top": 170
+    },
+    {
+      "type": "timer",
+      "enabled": false,
+      "note": "Giờ trong ngày: startSec/endSec tính bằng giây từ 0h (vd 6:30 sáng = 23400)",
+      "from": "$s3.start",
+      "to": "$s3.start+2.5",
+      "startSec": 23400,
+      "endSec": 23700,
+      "label": "✏️ Buổi sáng",
+      "top": 170
+    },
+    {
+      "type": "transition",
+      "enabled": false,
+      "at": "$s3.start",
+      "kind": "leak",
+      "dur": 0.8
+    },
+    {
+      "type": "endCard",
+      "enabled": false,
+      "note": "Thẻ kết kênh: sửa tên kênh / @, bỏ ảnh đại diện avatar.jpg vào project nếu có",
+      "from": "$end-2.5",
+      "to": "$end",
+      "name": "✏️ TÊN KÊNH",
+      "handle": "✏️ @kenh",
+      "sub": "",
+      "avatar": ""
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.6,
+      "duck": 0.28,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}

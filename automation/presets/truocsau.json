@@ -1,0 +1,114 @@
+{
+  "name": "truocsau",
+  "group": "Bán hàng",
+  "emoji": "↔️",
+  "description": "Trước / Sau (vệ sinh, làm đẹp, sửa đồ, mẹo tẩy): hook kết quả, so sánh trước-sau quét ngang, đóng băng khoảnh khắc, khoanh chỗ thay đổi",
+  "options": {
+    "speed": 1.15,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.45,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 84,
+      "wordsPerPage": 3
+    },
+    "autoZoom": [
+      1.15,
+      1.0
+    ],
+    "zoomStart": "$s1.end"
+  },
+  "theme": {
+    "primary": "#7CF0C4",
+    "accent": "#FF3B3B",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "hook",
+      "from": 0,
+      "to": "$s1.end",
+      "line1": "😱 ✏️ TRƯỚC",
+      "line2": "{{s1.short}}",
+      "top": 210
+    },
+    {
+      "type": "transition",
+      "at": "$s1.end",
+      "kind": "flash",
+      "dur": 0.4
+    },
+    {
+      "type": "sfx",
+      "at": "$s1.end-0.2",
+      "src": "assets/sfx/whoosh.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "beforeAfter",
+      "note": "Tải 2 ảnh truoc.jpg / sau.jpg ở tab File (hoặc dùng clip)",
+      "enabled": false,
+      "from": "$end-4",
+      "to": "$end-1",
+      "before": "truoc.jpg",
+      "after": "sau.jpg",
+      "mode": "wipe",
+      "wipeAt": 1.2
+    },
+    {
+      "type": "sfx",
+      "at": "$end-2.8",
+      "src": "assets/sfx/ding.wav",
+      "volume": 0.5
+    },
+    {
+      "type": "freeze",
+      "enabled": false,
+      "note": "Dừng hình kết quả sạch bóng",
+      "from": "$end-1",
+      "to": "$end",
+      "frameAt": "$end-0.5",
+      "zoom": 1.12
+    },
+    {
+      "type": "spot",
+      "enabled": false,
+      "from": "$s3.start",
+      "to": "$s3.end",
+      "kind": "circle",
+      "x": 390,
+      "y": 800,
+      "w": 300,
+      "h": 300,
+      "label": "✏️ CHỖ BẨN"
+    },
+    {
+      "type": "cta",
+      "enabled": false,
+      "items": [
+        {
+          "icon": "❤️",
+          "label": "Thả tim",
+          "at": "$end-2"
+        },
+        {
+          "icon": "🔖",
+          "label": "Lưu lại",
+          "at": "$end-1.5"
+        }
+      ],
+      "top": 600
+    },
+    {
+      "type": "progress"
+    }
+  ]
+}

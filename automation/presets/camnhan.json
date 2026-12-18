@@ -1,0 +1,104 @@
+{
+  "name": "camnhan",
+  "group": "Bán hàng",
+  "emoji": "🗣️",
+  "description": "Cảm nhận khách hàng (testimonial): tên khách, câu nói của khách thành khung trích dẫn, phụ đề thanh màu, bình luận thật — chỉ dùng lời khách thật",
+  "options": {
+    "speed": 1.0,
+    "cutSilence": true,
+    "silenceDb": -35,
+    "minSilence": 0.55,
+    "fit": "auto",
+    "captions": {
+      "top": 1180,
+      "size": 78,
+      "wordsPerPage": 3,
+      "uppercase": true,
+      "style": "bar"
+    },
+    "autoZoom": [
+      1.0,
+      1.08
+    ],
+    "zoomStart": "$0",
+    "zoomY": 0.45
+  },
+  "theme": {
+    "primary": "#FFE14D",
+    "accent": "#FF2D55",
+    "avoidFaces": true
+  },
+  "layers": [
+    {
+      "type": "$video"
+    },
+    {
+      "type": "quote",
+      "note": "Câu đầu của khách thành trích dẫn — sửa cho gọn, giữ đúng ý",
+      "from": 0,
+      "to": "$s1.end+0.5",
+      "text": "{{s1.short}}",
+      "author": "",
+      "top": 300,
+      "size": 58
+    },
+    {
+      "type": "$captions"
+    },
+    {
+      "type": "lowerThird",
+      "note": "Tên khách (được khách đồng ý) — sửa hoặc tắt",
+      "from": "$s2.start",
+      "to": "$s2.start+3.5",
+      "name": "✏️ Tên khách",
+      "role": "✏️ Khách hàng tại …"
+    },
+    {
+      "type": "comment",
+      "enabled": false,
+      "note": "Bình luận THẬT của khách (chép nguyên văn, được phép dùng)",
+      "from": "$s3.start",
+      "to": "$s4.end",
+      "name": "✏️ Tên",
+      "text": "✏️ Nội dung bình luận",
+      "platform": "fb",
+      "top": 300
+    },
+    {
+      "type": "emoji",
+      "enabled": false,
+      "note": "Sao / tim bay lên góc phải",
+      "from": "$end-4",
+      "to": "$end",
+      "mode": "float",
+      "emojis": "⭐ ❤️",
+      "count": 14
+    },
+    {
+      "type": "product",
+      "enabled": false,
+      "note": "Thẻ sản phẩm cuối — giá thật",
+      "from": "$end-3.5",
+      "to": "$end",
+      "top": 170,
+      "name": "✏️ TÊN SẢN PHẨM",
+      "price": "✏️ GIÁ",
+      "desc": ""
+    },
+    {
+      "type": "progress"
+    },
+    {
+      "type": "music",
+      "enabled": false,
+      "note": "Nhạc nền TỰ HẠ khi có lời nói. File mẫu tự tổng hợp (không bản quyền): assets/music/nen-nhe.m4a — muốn nhạc khác thì chép file vào project, sửa src Mức: nhạc chuẩn -16 LUFS; duck 0.28 ≈ thấp hơn giọng ~13 dB (vẫn nghe rõ), volume 0.6 ở chỗ không thoại.",
+      "src": "assets/music/nen-nhe.m4a",
+      "from": 0,
+      "to": "$end",
+      "volume": 0.55,
+      "duck": 0.24,
+      "fadeIn": 0.5,
+      "fadeOut": 1.2
+    }
+  ]
+}
