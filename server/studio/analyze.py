@@ -1,5 +1,5 @@
 """Local evidence collection. The planner receives timed sheets and measurements, never an input path."""
-import json, math, re, subprocess as sp, sys
+import json, os, math, re, subprocess as sp, sys
 from pathlib import Path
 from fractions import Fraction
 import cv2 as cv
@@ -45,8 +45,7 @@ def audio(scan):
         r=rms[i:i+150]; hits=onsets[(onsets>=i)&(onsets<i+len(r))]
         windows.append([round(i*.02,2),round(20*math.log10(float(r.mean())+1e-6),1),round(float((r<.006).mean()),2),
                         round(float(spectrum[i:i+len(r),:5].sum()/(spectrum[i:i+len(r)].sum()+1e-6)),2),[round(int(k)*.02,2) for k in hits]])
-    cache=Path.home()/'.cache/whisper'
-    cmd=['whisper-cli','-m',str(cache/'ggml-large-v3-turbo-q5_0.bin'),'--vad','-vm',str(cache/'ggml-silero-v5.1.2.bin'),
+    cmd=['whisper-cli','-m',os.environ['WHISPER_MODEL'],'--vad','-vm',os.environ['WHISPER_VAD'],
          '-l','vi','-ml','34','-sow','-oj','-of','words','-t','3','voice.wav']
     # Forward only Whisper's numeric callback. Text is never part of progress.
     with sp.Popen([*cmd[:-1],'-pp',cmd[-1]],stdout=sp.DEVNULL,stderr=sp.PIPE,text=True,errors='replace') as speech:

@@ -8,11 +8,13 @@ import {Progress,ProgressSummary,UploadMeter} from './progress'
 import {useAlbum,SaveMovie} from './album.jsx'
 import {MasterEditor} from './master.jsx'
 import {voiceLabel} from '../shared/voice.mjs'
+import {effortLabel} from '../shared/effort.mjs'
 import './studio.css'
 
 const call=(path='',method,body)=>api('/studio'+path,method,body)
 const labels={rhythm:'Nhịp dựng',hook:'Mở đầu',camera:'Chuyển động',effects:'Hiệu ứng',typography:'Chữ và phụ đề',stickers:'Sticker',sound:'Âm thanh',music:'Nhạc nền',color:'Màu và ánh sáng',story:'Cách kể chuyện'}
 const MB=1024*1024
+const modelLabel=info=>[info?.model||'Codex',effortLabel(info?.effort)].filter(Boolean).join(' · ')
 const size=v=>v>=MB?(v/MB).toFixed(1)+' MB':Math.ceil(v/1024)+' KB'
 const blank=()=>({file:null,url:'',mode:'file'})
 const color=(v,d)=>/^#[\da-f]{6}$/i.test(v)?v:d
@@ -125,12 +127,12 @@ function Result({job:j,style,action,use,album}){
     <SaveMovie job={j} album={album}/>
     <details><summary>{qa.engine==='autonomous'?'AI tự dựng':'Bộ dựng cũ'} · Đã áp {j.applied.length} bài</summary>
      {qa.engine==='autonomous'?<>
-      <p>{qa.confirmed?'Đã xác nhận':'Đã yêu cầu'} GPT-6.3-Astra · Max. {qa.mode==='original'?'Đã giao video mẫu gốc.':'Đã giao DNA lưu sẵn.'} Master prompt {qa.prompt==='personal'?'riêng của lượt này':'mặc định'+(qa.promptVersion?' · Bản '+qa.promptVersion:'')}.</p>
+      <p>{qa.confirmed?'Đã xác nhận':'Đã yêu cầu'} {modelLabel(qa)}. {qa.mode==='original'?'Đã giao video mẫu gốc.':'Đã giao DNA lưu sẵn.'} Master prompt {qa.prompt==='personal'?'riêng của lượt này':'mặc định'+(qa.promptVersion?' · Bản '+qa.promptVersion:'')}.</p>
       {Object.entries(qa.views).map(([key,v])=><p key={key}>{{'GOC':'Video gốc','MAU':'Video mẫu','draft':'Bản nháp','VIDEO_FINAL.mp4':'Thành phẩm',TIENG:'Âm thanh'}[key]||key} · {v.views} lượt AI xem · {v.images} ảnh · {v.audio} đoạn tiếng</p>)}
       <p>{qa.commands} thao tác xử lý thành công. {qa.passes>1?'AI đã nhận lại bản xuất để sửa lỗi kỹ thuật.':''}</p>
       <p>Đã kiểm tra {qa.frames} khung hình · H.264 và AAC · Đỉnh âm {qa.peakDb} dBFS.</p>
      </>:<>
-      <p>Phiên bản cũ yêu cầu GPT-6.3-Astra · Max lập kế hoạch theo DNA. Bộ dựng có sẵn của app thực hiện kế hoạch và xuất MP4.</p>
+      <p>Phiên bản cũ dùng AI lập kế hoạch theo DNA. Bộ dựng có sẵn của app thực hiện kế hoạch và xuất MP4.</p>
       <p>{j.beauty?'Làm đẹp '+j.beauty+'/5':'Tắt làm đẹp'} · Đã chỉnh {qa.portrait.retouchedFrames}/{qa.frames} khung hình. {qa.portrait.protectedFrames>0?'Bảo vệ '+qa.portrait.protectedFrames+' khung hình.':''}</p>
       <p>{qa.captions} cụm phụ đề · {qa.stickersSeen} sticker · {qa.matchedSounds} âm thanh khớp · Thiếu {qa.missingSounds}</p>
      </>}
@@ -187,7 +189,6 @@ async function transfer(file,progress,signal,sample=false){
 }
 export function Studio({close,admin=false,usage}){
  const [editingMaster,setEditingMaster]=useState(false)
- const album=useAlbum()
  const ref=useRef(null),cancel=useRef(),lock=useRef(false)
  const [tab,show]=useState(()=>location.hash.startsWith('#/p/')?'results':'edit'),[data,set]=useState(null),[adding,create]=useState(false)
  const [fresh,usingNew]=useState(true),[brief,extra]=useState(''),[sample,setSample]=useState(blank), [briefName,fileLabel]=useState(''),[reading,read]=useState(false)
@@ -196,6 +197,12 @@ export function Studio({close,admin=false,usage}){
  const [chosen,select]=useState(''),[beauty,level]=useState(4),[protect,guard]=useState(false)
  const [error,warn]=useState(''),[busy,sending]=useState(false),[progress,setProgress]=useState(null)
  const styles=data?.styles||[],jobs=data?.jobs||[]
+ const features=data?.features
+ const album=useAlbum(features?.shortcut)
+ const tabs=[['library','Phong cách',Layers],['edit','Dựng video',Film]]
+ if(features?.voices)tabs.push(['voices','Tạo voice',Mic])
+ if(features?.drive)tabs.push(['drive','Drive',Cloud])
+ tabs.push(['results','Thành phẩm',FolderOpen])
  const movies=jobs.filter(j=>j.kind==='edit'&&j.status==='ok')
  const running=jobs.some(j=>j.status==='running'),active=jobs.find(j=>j.mine&&j.status==='running')
  const selected=styles.find(s=>s.id===chosen)||styles[0]
@@ -241,8 +248,8 @@ export function Studio({close,admin=false,usage}){
  }
  const learn=tab==='library'
  const addingNow=learn&&(adding||!styles.length)
- const s=useSound(tab,data?.revision)
- const themed=tab==='edit'&&s.mode!=='standard',narration=themed&&s.mode==='narration'
+ const s=useSound(features?.drive?tab:null,data?.revision)
+ const themed=features?.drive&&tab==='edit'&&s.mode!=='standard',narration=themed&&s.mode==='narration'
  function switchMode(next){
   if(busy)return
   s.change(next);warn('')
@@ -305,26 +312,26 @@ export function Studio({close,admin=false,usage}){
  return <><dialog className="studio" aria-label="Dựng video" ref={ref} onCancel={e=>{if(busy)e.preventDefault();else close()}} onClick={e=>{if(e.target===ref.current&&!busy)close()}}>
   <div className="studioBody">
    <div className="vHead">
-    <div className="vBrand"><span><Clapperboard/></span><div><h2>Dựng video</h2><small>GPT-6.3-Astra · Max</small></div></div>
+    <div className="vBrand"><span><Clapperboard/></span><div><h2>Dựng video</h2><small>{modelLabel(data)}</small></div></div>
     {usage&&<UsageButton usage={usage} studio/>}
     <button className="icon" disabled={busy} onClick={close} aria-label="Đóng"><X/></button>
    </div>
    <div className="vTabs">
-    {[['library','Phong cách',Layers],['edit','Dựng video',Film],['voices','Tạo voice',Mic],['drive','Drive',Cloud],['results','Thành phẩm',FolderOpen]].map(([key,label,Icon])=><button key={key} aria-pressed={tab===key} disabled={busy} onClick={()=>{create(false);open(key)}}><Icon/>{label}{running&&key==='results'&&<i className="dot"/>}</button>)}
+    {tabs.map(([key,label,Icon])=><button key={key} aria-pressed={tab===key} disabled={busy} onClick={()=>{create(false);open(key)}}><Icon/>{label}{running&&key==='results'&&<i className="dot"/>}</button>)}
    </div>
    <div className="videoInner">
     {error&&<div className="error" role="alert">{error}<button onClick={()=>{warn('');refresh().catch(e=>warn(e.message))}}><RefreshCw/></button></div>}
     {!data&&!error&&<p>Đang mở kho phong cách…</p>}
     {active&&tab!=='results'&&<button className="vBanner" onClick={()=>open('results')}><RefreshCw className="spinning"/><ProgressSummary job={active}/><ArrowRight/></button>}
-    {data&&tab==='voices'&&<Voices s={s} admin={admin} use={key=>{switchMode('narration');s.useVoice(key);open('edit')}}/>}
-    {data&&tab==='drive'&&<Drive s={s} use={()=>{switchMode(s.mode==='original'?'original':'narration');open('edit')}}/>}
+    {features?.voices&&tab==='voices'&&<Voices s={s} admin={admin} use={key=>{switchMode('narration');s.useVoice(key);open('edit')}}/>}
+    {features?.drive&&tab==='drive'&&<Drive s={s} use={()=>{switchMode(s.mode==='original'?'original':'narration');open('edit')}}/>}
     {data&&learn&&!addingNow&&<>
      <div className="vLead"><div><h3>Kho phong cách</h3><small>{styles.length} DNA dùng chung</small></div>
       <button className="primary" onClick={()=>create(true)}><Plus/>Học mẫu mới</button></div>
      <Shelf items={styles}>{list=><div className="vCards">{list.map(s=><Card key={s.id} style={s} use={choose} action={action}/>)}</div>}</Shelf>
     </>}
     {data&&(addingNow||tab==='edit')&&<form onSubmit={submit}>
-     {!learn&&<VideoModes s={s} set={switchMode}/>}
+     {!learn&&features?.drive&&<VideoModes s={s} set={switchMode}/>}
      {!learn&&<div className="directorLine"><Sparkles/><div><strong>AI tự dựng video</strong><small>{themed?(narration?'AI chọn cảnh từ Drive theo lời đọc, áp DNA và chỉnh hình theo Master prompt.':'Giữ trọn tiếng của video, thay phần hình bằng cảnh Drive theo DNA. Tối đa 5 phút.')+' Thành phẩm dùng chung.':'Mọi tài khoản đều xem và tải được thành phẩm. Bạn có thể dùng prompt mặc định hoặc prompt riêng.'}</small></div></div>}
      {addingNow&&!!styles.length&&<button type="button" className="vText backStyles" onClick={()=>create(false)}><ArrowLeft/>Về kho phong cách</button>}
      <fieldset disabled={busy} className="vForm">
@@ -387,7 +394,7 @@ export function Studio({close,admin=false,usage}){
      {busy&&<button className="vText" type="button" onClick={()=>cancel.current?.abort()}>Hủy tải lên</button>}
     </form>}
     {data&&tab==='results'&&<>
-     <ChannelProjects/>
+     {features?.channelProjects&&<ChannelProjects/>}
      {!jobs.length&&<div className="vEmpty"><Film/><h3>Chưa có lượt xử lý</h3><p>Video đã dựng và lịch sử học mẫu sẽ hiện ở đây.</p></div>}
      {jobs.length>0&&<Shelf items={jobs} styles={styles}>{list=>list.map(j=><Result key={j.id} job={j} style={styles.find(s=>s.id===j.style_id)} action={action} use={choose} album={album}/>)}</Shelf>}
     </>}

@@ -1,21 +1,20 @@
 import {join} from 'node:path'
-import {homedir} from 'node:os'
+import {assets,toolEnv as env} from './tools.mjs'
 import {lstat,readFile} from 'node:fs/promises'
 import {processTool} from './planner.mjs'
 import {check,digest} from '../db.mjs'
 import {footage} from './drive.mjs'
 const input=['-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm,avi,wav,mp3,flac,aac,ogg,aiff']
-const env={PATH:'/opt/homebrew/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'}
-const run=(ctx,args)=>processTool('/opt/homebrew/bin/ffmpeg',['-nostdin','-v','error','-xerror','-threads','2','-y',...args],ctx,{env,timeout:240000})
+const run=(ctx,args)=>processTool('ffmpeg',['-nostdin','-v','error','-xerror','-threads','2','-y',...args],ctx,{env,timeout:240000})
 export async function extractTrack(ctx,file,mode){
  const output='source/TIENG.wav'
  try{
-  const raw=await processTool('/opt/homebrew/bin/ffprobe',['-v','error',...input,'-show_entries','format=duration:stream=codec_type,duration:stream_disposition=attached_pic','-of','json',file],ctx,{env,timeout:30000})
+  const raw=await processTool('ffprobe',['-v','error',...input,'-show_entries','format=duration:stream=codec_type,duration:stream_disposition=attached_pic','-of','json',file],ctx,{env,timeout:30000})
   const {streams}=JSON.parse(raw)
   check(streams.some(x=>x.codec_type==='audio'),422,'Tệp này không có âm thanh. Hãy chọn tệp khác.')
   if(mode==='original')check(streams.some(x=>x.codec_type==='video'&&!x.disposition?.attached_pic),422,'Hãy chọn video có tiếng gốc.')
   await run(ctx,[...input,'-i',file,'-map','0:a:0','-vn','-t','301','-ar','48000','-ac','2','-c:a','pcm_s16le','-map_metadata','-1',output])
-  const length=Number(await processTool('/opt/homebrew/bin/ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',output],ctx,{env}))
+  const length=Number(await processTool('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',output],ctx,{env}))
   check(length>=.7&&length<=300.001,422,'Đường tiếng cần dài từ 0,7 giây đến 5 phút.')
   await run(ctx,['-i',output,'-ac','1','-ar','16000','-c:a','pcm_s16le','voice-check.wav'])
   const pcm=await readFile(join(ctx.dir,'voice-check.wav'))
@@ -26,9 +25,9 @@ export async function extractTrack(ctx,file,mode){
  }catch(e){ctx.signal.throwIfAborted();if(e.known)throw e;check(false,422,'Không đọc được tiếng. Hãy thử WAV, MP3, M4A, MP4 hoặc MOV.')}
 }
 async function transcript(ctx){
- const file=join(homedir(),'.cache/whisper/ggml-large-v3-turbo-q5_0.bin')
+ const file=assets.WHISPER_MODEL
  try{
-  await processTool('/opt/homebrew/bin/whisper-cli',['-ng','-t','4','-m',file,'-l','vi','-f','voice-check.wav','-osrt','-of','source/loi'],ctx,{env,timeout:600000})
+  await processTool('whisper-cli',['-ng','-t','4','-m',file,'-l','vi','-f','voice-check.wav','-osrt','-of','source/loi'],ctx,{env,timeout:600000})
   return (await readFile(join(ctx.dir,'source/loi.srt'),'utf8')).replace(/^\d+.*$/gm,'').replace(/\s+/g,' ').trim()
  }catch{ctx.signal.throwIfAborted();return ''}
 }

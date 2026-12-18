@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtemp,mkdir,readFile,writeFile,symlink,link,unlink,rm} from 'node:fs/promises'
 import {spawnSync,execFileSync} from 'node:child_process'
-import {realpathSync} from 'node:fs'
+import {existsSync,realpathSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {editorConfig,profile} from '../server/studio/isolation.mjs'
@@ -10,7 +10,8 @@ import {evidence,observe,finishFilm} from '../server/studio/editor.mjs'
 import {assignment} from '../server/studio/assignment.mjs'
 import {editRequest} from '../server/studio/request.mjs'
 import {takeOutput,verifyMovie,inspectInput} from '../server/studio/verified.mjs'
-import {cli} from '../server/models.mjs'
+import {cli,cliEnv} from '../server/models.mjs'
+import {toolEnv,python} from '../server/studio/tools.mjs'
 import {digest} from '../server/db.mjs'
 import {address,driveFile} from '../server/studio/remote.mjs'
 import {JobProgress} from '../server/studio/progress.mjs'
@@ -21,7 +22,9 @@ async function area(t){
  await mkdir(join(dir,'artist'));await mkdir(join(dir,'source'))
  return {dir,signal:new AbortController().signal}
 }
-const model={id:'gpt-6.3-astra',effort:'max',efforts:['max']}
+const model={id:'vision-test',effort:'max',efforts:['max']}
+const ffmpeg=toolEnv.PATH.split(':').map(dir=>join(dir,'ffmpeg')).find(path=>existsSync(path))
+const sandbox=process.platform==='darwin'&&existsSync(cli)
 test('MP4 do AI trực tiếp bàn giao, không giới hạn bằng kế hoạch JSON hoặc ép số giây',async t=>{
  const {dir}=await area(t)
  const packet=await editRequest({reference:true,brief:'Tự chọn cảnh phù hợp.'})
@@ -38,8 +41,10 @@ test('MP4 do AI trực tiếp bàn giao, không giới hạn bằng kế hoạch
  assert.ok(!rules.includes('":root"="write"')&&!rules.includes('":root"="read"'))
 })
 test('Chỉ đếm khung hình và âm thanh được công cụ trả, không lưu lệnh hoặc media vào bằng chứng',()=>{
- const proof=evidence({evidence:{},reference:true})
+ const proof={...evidence({evidence:{},reference:true}),model:model.id,effort:model.effort}
  const ctx={},rec={}
+ observe(ctx,{type:'turn.started',model:model.id,reasoning_effort:model.effort},proof,rec)
+ assert.ok(!rec.mismatch)
  const receive=(clip,content,status='completed')=>observe(ctx,{type:'item.completed',item:{type:'mcp_tool_call',server:'footage',tool:'inspect_video',arguments:{clip},result:{content},status}},proof,rec)
  const content=[{type:'image',data:'private'},{type:'audio',data:'private'}]
  receive('GOC',content);receive('MAU',[{type:'text',text:JSON.stringify({content})}])
@@ -102,10 +107,10 @@ test('Ngăn tệp xuất giả, liên kết cứng, liên kết trỏ ra ngoài 
  await assert.rejects(verifyMovie(ctx),{status:422})
  assert.equal(await readFile(file,'utf8'),'Source')
 })
-test('Kiểm tra thật hình và tiếng. Nội dung MP4 qua kiểm tra nguyên vẹn từng byte',async t=>{
+test('Kiểm tra thật hình và tiếng. Nội dung MP4 qua kiểm tra nguyên vẹn từng byte',{skip:!ffmpeg},async t=>{
  const ctx=await area(t)
  const name=join(ctx.dir,'artist','VIDEO_FINAL.mp4')
- const generate=(sound)=>execFileSync('/opt/homebrew/bin/ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=30','-f','lavfi','-i',sound,'-t','1.8','-c:v','libx264','-c:a','aac','-y',name])
+ const generate=(sound)=>execFileSync(ffmpeg,['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=180x320:rate=30','-f','lavfi','-i',sound,'-t','1.8','-c:v','libx264','-c:a','aac','-y',name])
  generate('anullsrc')
  await takeOutput(ctx)
  await assert.rejects(verifyMovie(ctx),/im lặng/)
@@ -119,7 +124,7 @@ test('Kiểm tra thật hình và tiếng. Nội dung MP4 qua kiểm tra nguyên
  assert.equal(hash,digest(await readFile(name)))
  assert.equal(hash,digest(await readFile(join(ctx.dir,'VIDEO_FINAL.mp4'))))
 })
-test('Đọc mẫu, chỉ ghi ở vùng dựng và không đọc tệp của công việc khác',{skip:process.platform!=='darwin',timeout:18000},async t=>{
+test('Đọc mẫu, chỉ ghi ở vùng dựng và không đọc tệp của công việc khác',{skip:!sandbox||!existsSync(python),timeout:18000},async t=>{
  const {dir}=await area(t),{work,env,flags}=await profile(dir)
  await writeFile(join(dir,'private'),'private')
  await writeFile(join(dir,'source','MAU.mp4'),'sample')
@@ -133,16 +138,16 @@ test('URL Google Drive chỉ nhận tệp, chỉ giữ tham số cần thiết',
  assert.throws(()=>driveFile(address('https://drive.google.com/drive/folders/directory')))
  assert.equal(driveFile(address('https://drive.google.com.example.com/file/d/Abc-0123456789/view')),null)
 })
-test('Công cụ nghe và xem thật chỉ đọc video trong lượt và giới hạn đoạn hợp lệ',{skip:process.platform!=='darwin',timeout:18000},async t=>{
+test('Công cụ nghe và xem thật chỉ đọc video trong lượt và giới hạn đoạn hợp lệ',{skip:!sandbox||!ffmpeg,timeout:18000},async t=>{
  const {dir}=await area(t),{work,flags}=await profile(dir,true)
  const source=join(dir,'source','GOC.mp4')
- execFileSync('/opt/homebrew/bin/ffmpeg',['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=240x320:rate=25','-f','lavfi','-i','sine=frequency=470','-t','1','-c:v','libx264','-c:a','aac',source])
+ execFileSync(ffmpeg,['-nostdin','-v','error','-f','lavfi','-i','testsrc2=size=240x320:rate=25','-f','lavfi','-i','sine=frequency=470','-t','1','-c:v','libx264','-c:a','aac',source])
  await symlink(source,join(work,'out.mp4'))
  const requests=[{clip:'GOC'},{clip:'../source/GOC.mp4'},{clip:'out.mp4'},{clip:'GOC',seconds:21},{clip:'GOC',frames:13}]
  const input=requests.map((q,id)=>JSON.stringify({jsonrpc:'2.0',id,method:'tools/call',params:{name:'inspect_video',arguments:{start:0,seconds:.95,frames:2,audio:true,...q}}})).join('\n')+'\n'
  const script=join(import.meta.dirname,'../server/studio/media-view.mjs')
  const args=['sandbox','-P','film',...flags,'--',process.execPath,'--openssl-config=/dev/null',script]
- const r=spawnSync(cli,args,{cwd:work,env:{HOME:join(dir,'source'),CODEX_HOME:join(dir,'source'),LANG:'en_US.UTF-8',PATH:'/usr/bin:/bin:/opt/homebrew/bin'},encoding:'utf8',timeout:15000,input})
+ const r=spawnSync(cli,args,{cwd:work,env:{HOME:join(dir,'source'),CODEX_HOME:join(dir,'source'),LANG:'en_US.UTF-8',PATH:cliEnv.PATH,SSM_VIEWER_PATH:toolEnv.PATH},encoding:'utf8',timeout:15000,input})
  assert.equal(r.status,0,r.stderr)
  const responses=r.stdout.trim().split('\n').map(row=>JSON.parse(row).result)
  assert.equal(responses.length,requests.length)

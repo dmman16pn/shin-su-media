@@ -3,18 +3,18 @@ import {Images,Download,RefreshCw,Share,Check,ArrowUpRight,Zap} from 'lucide-rea
 import {api,time} from './accounts'
 import {browserId,canShareMP4,installer,loadMovie,platform,shortcutURL,showMovie} from './album.mjs'
 
-export function useAlbum(){
+export function useAlbum(shortcut=false){
  const [os]=useState(()=>platform(navigator))
  const [device]=useState(()=>os==='desktop'?null:browserId())
  const [pref,set]=useState(null)
  useEffect(()=>{
-  if(os!=='ios')return
+  if(os!=='ios'||!shortcut)return
   let live=true
   fetch('/api/studio/album/setting',{headers:{'X-Shin-Device':device},cache:'no-store',credentials:'same-origin'})
    .then(r=>r.ok?r.json():null).then(data=>{if(live&&data?.pref)set(p=>p??data.pref)}).catch(()=>{})
   return ()=>{live=false}
- },[device,os])
- return {device,os,pref,set}
+ },[device,os,shortcut])
+ return {device,os,pref,set,shortcut}
 }
 
 export function SaveMovie({job,album}){
@@ -23,8 +23,8 @@ export function SaveMovie({job,album}){
  return <MobileSave job={job} album={album} src={src}/>
 }
 
-function MobileSave({job,album:{os,device,pref,set},src}){
- const ios=os==='ios',quick=ios&&pref?.enabled
+function MobileSave({job,album:{os,device,pref,set,shortcut},src}){
+ const ios=os==='ios',canInstall=ios&&shortcut,quick=canInstall&&pref?.enabled
  const [phase,change]=useState('idle'),[info,say]=useState(''),[answer,ask]=useState(''),[open,expand]=useState(false)
  const state=useRef({}),s=state.current
  const canShare=canShareMP4(navigator)
@@ -58,7 +58,7 @@ function MobileSave({job,album:{os,device,pref,set},src}){
    else if(event==='disable')say('Đã chuyển sang bảng chia sẻ.')
    else if(event==='saved')say('Đã ghi nhận video có trong Ảnh.')
    else if(mode==='shortcut')say('Đã tắt lưu nhanh. Chạm “Lưu vào Ảnh” để thử bằng bảng chia sẻ.')
-   else {expand(true);say(ios?'Thử lưu bằng Phím tắt hoặc mở video trong Safari.':'Hãy mở video bằng trình duyệt của máy.')}
+   else {expand(true);say(canInstall?'Thử lưu bằng Phím tắt hoặc mở video trong Safari.':ios?'Hãy mở video bằng Safari rồi chọn Chia sẻ → Lưu video.':'Hãy mở video bằng trình duyệt của máy.')}
   }catch(e){say(e.message)}
   finally{s.locked=false;change('idle')}
  }
@@ -131,7 +131,7 @@ function MobileSave({job,album:{os,device,pref,set},src}){
    <button className="primary vDownload" type="button" disabled={busy} onClick={()=>start(direct?'shortcut':'share')}>
     {busy?<RefreshCw className="spinning"/>:direct?<Zap/>:<Images/>}{label}
    </button>}
-  <small className="albumTip">{useLink&&!direct?(ios?'Nếu có thể, hãy mở bằng Safari rồi chọn Chia sẻ → Lưu video. Bạn cũng có thể dùng Phím tắt.':'Trình duyệt này chưa chia sẻ được tệp MP4. Hãy mở video và dùng nút chia sẻ của máy.'):tip}</small>
+  <small className="albumTip">{useLink&&!direct?(ios?'Hãy mở bằng Safari rồi chọn Chia sẻ → Lưu video.':'Trình duyệt này chưa chia sẻ được tệp MP4. Hãy mở video và dùng nút chia sẻ của máy.'):tip}</small>
   {phase==='loading'&&!direct&&<button type="button" className="vText" onClick={()=>s.controller?.abort()}>Hủy</button>}
   <div role="status" className="albumNote">{info}</div>
   {answer&&<div className="albumFeedback">
@@ -141,14 +141,14 @@ function MobileSave({job,album:{os,device,pref,set},src}){
     <button type="button" disabled={busy} onClick={()=>update('missing',answer)}>Chưa lưu được</button>
    </div>
   </div>}
-  {ios&&<details className="albumHelp" open={open} onToggle={e=>expand(e.currentTarget.open)}>
+  {canInstall&&<details className="albumHelp" open={open} onToggle={e=>expand(e.currentTarget.open)}>
    <summary>{quick?'Đang dùng Phím tắt · Đổi cách lưu':'Thiết lập lưu nhanh trên iPhone'}</summary>
    {quick?<><small>Shin Su Album · Đã bật trên máy này.</small>
     <button type="button" disabled={busy} className="vText" onClick={()=>update('disable')}><Share/>Dùng bảng chia sẻ</button></>:<>
     <ol><li>Mở <a href={installer}>Shin Su Album <ArrowUpRight/></a> trong Safari. Nếu Safari tải tệp cài đặt, chạm vào tệp đó để mở.</li>
      <li>Chọn <b>Thêm phím tắt</b>, giữ nguyên tên rồi quay lại đây.</li></ol>
     <button type="button" disabled={busy} className="turnOn" onClick={()=>update('enable')}><Zap/>Đã thêm, bật lưu nhanh</button>
-    <small>Lần đầu lưu, cho phép Phím tắt kết nối với media.shinsulab.com và thêm video vào Ảnh.</small>
+    <small>Lần đầu lưu, cho phép Phím tắt kết nối với {location.hostname} và thêm video vào Ảnh.</small>
    </>}
    {pref&&<small className="albumHistory">Bài {pref.id.substring(0,8)} · {pref.enabled?'Đang áp dụng':'Đã tắt'} · {time(pref.updated)}</small>}
   </details>}

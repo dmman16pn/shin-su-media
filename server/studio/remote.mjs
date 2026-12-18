@@ -68,7 +68,7 @@ export async function fetchVideo(value,ctx){
    const canonical=platform(url)
    if(canonical&&!extracted){
     extracted=true
-    const media=await processTool('/opt/homebrew/bin/yt-dlp',['--ignore-config','--no-plugin-dirs','--no-playlist','--no-cache-dir','--no-warnings',
+    const media=await processTool('yt-dlp',['--ignore-config','--no-plugin-dirs','--no-playlist','--no-cache-dir','--no-warnings',
      '--socket-timeout','15','--retries','1','--no-js-runtimes','--no-remote-components','-f','b[ext=mp4][protocol=https]/b[protocol=https]','--get-url','--',canonical],
      {...ctx,signal},{env:{...workerEnv,HOME:ctx.dir},timeout:60000})
     check(!media.trim().includes('\n'),422,failed)

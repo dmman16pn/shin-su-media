@@ -7,12 +7,13 @@ import {assignment} from './assignment.mjs'
 import {editorConfig} from './isolation.mjs'
 import {checkMontage} from './montage.mjs'
 import {takeOutput,verifyMovie} from './verified.mjs'
-import {MODEL,EFFORT} from './planner.mjs'
+import {videoSettings} from './planner.mjs'
+import {requireVideoTools} from './tools.mjs'
 
 export const EDITOR_VERSION=4
 export function evidence(packet){
  return {...packet.evidence,master:EDITOR_VERSION,engine:'autonomous',decodedReference:false,
-  model:MODEL,effort:EFFORT,attempts:[],views:{},commands:0}
+  model:null,effort:null,attempts:[],views:{},commands:0}
 }
 export function observe(ctx,ev,proof,record){
  if(!ev||typeof ev!=='object')return
@@ -20,7 +21,7 @@ export function observe(ctx,ev,proof,record){
  const model=reportedModel(ev),level=reportedEffort(ev)
  if(model)record.reported=model
  if(level)record.reportedEffort=level
- if((model&&model!==MODEL)||(level&&level!==EFFORT))record.mismatch=true
+ if((model&&model!==proof.model)||(level&&proof.effort!=='auto'&&level!==proof.effort))record.mismatch=true
  if(ev.type==='turn.completed')record.usage=ev.usage||{}
  if(ev.type!=='item.completed')return
  // Only short user-facing updates, never reasoning, shell output or logs.
@@ -28,12 +29,12 @@ export function observe(ctx,ev,proof,record){
   const message=item.text?.trim()
   if(message&&message.length<=340&&!/[\/\\`<>{}@]|\d{8}|https?:|\b(?:token|password|cookie|secret|api.key|sk-|mật khẩu)\b/i.test(message)){
    ctx.update=message
-   ctx.label='Astra Max đang xử lý video'
+   ctx.label='Codex đang xử lý video'
   }
  }
  if(item.type==='command_execution'){
   if(item.exit_code===0)proof.commands++
-  ctx.label='Astra Max đang xử lý video'
+  ctx.label='Codex đang xử lý video'
  }
  if(item.type!=='mcp_tool_call'||item.server!=='footage'||item.tool!=='inspect_video'||item.status!=='completed'||item.result?.isError)return
  const params=item.arguments||{}
@@ -50,7 +51,7 @@ export function observe(ctx,ev,proof,record){
  const v=proof.views[key]??={views:0,images:0,audio:0}
  v.views++;v.images+=images
  if(audio)v.audio++
- ctx.label=key==='MAU'?'Astra Max đang xem mẫu':key==='GOC'?'Astra Max đang xem video gốc':key==='draft'?'Astra Max đang duyệt bản nháp':'Astra Max đang duyệt bản xuất'
+ ctx.label=key==='MAU'?'Codex đang xem mẫu':key==='GOC'?'Codex đang xem video gốc':key==='draft'?'Codex đang duyệt bản nháp':'Codex đang duyệt bản xuất'
 }
 function stopTree(proc){
  if(!proc.pid||proc.exitCode!==null||proc.signalCode)return
@@ -67,7 +68,10 @@ function stopTree(proc){
  }catch{try{process.kill(-proc.pid,'SIGKILL')}catch{}}
 }
 export async function editSession(ctx,packet,proof,repair=''){
- const model=await selectSettings({model:MODEL,effort:EFFORT})
+ requireVideoTools()
+ // Pin the first selection for both the initial edit and any repair.
+ const model=proof.model?await selectSettings({model:proof.model,effort:proof.effort}):await videoSettings()
+ proof.model=model.id;proof.effort=model.effort
  const {args,cwd,env}=await editorConfig(ctx.dir,model)
  ctx.signal.throwIfAborted()
  const rec={started:new Date().toISOString()}
@@ -103,7 +107,7 @@ export async function editSession(ctx,packet,proof,repair=''){
  }
  ctx.signal.throwIfAborted()
  check(!limit,422,limit)
- check(!rec.mismatch&&!rejectModel(failure)&&!rejectEffort(failure),502,'Không xác nhận được cấu hình Astra Max yêu cầu. Không tự chuyển model.')
+ check(!rec.mismatch&&!rejectModel(failure)&&!rejectEffort(failure),502,'Không xác nhận được cấu hình Codex yêu cầu. Không tự chuyển model.')
  check(rec.usage&&rec.exitCode===0,502,/quota|limit|capacity/i.test(failure)?'Codex đã chạm hạn mức. Hãy thử lại sau.':'Phiên AI dựng video chưa hoàn tất. Vui lòng thử lại.')
 }
 export async function finishFilm(ctx,packet,stage,{run=editSession,collect=takeOutput,verify=verifyMovie,measure=fn=>fn()}={}){
@@ -111,7 +115,7 @@ export async function finishFilm(ctx,packet,stage,{run=editSession,collect=takeO
  let repair=''
  for(let attempt=0;attempt<2;attempt++){
   ctx.update=''
-  await stage(ctx,'ai',attempt?'Astra Max đang sửa bản xuất sau kiểm tra':'Astra Max đang tự dựng video')
+  await stage(ctx,'ai',attempt?'Codex đang sửa bản xuất sau kiểm tra':'Codex đang tự dựng video')
   await run(ctx,packet,proof,repair)
   ctx.signal.throwIfAborted()
   ctx.update=''
@@ -128,7 +132,8 @@ export async function finishFilm(ctx,packet,stage,{run=editSession,collect=takeO
    await stage(ctx,'verify','Đã kiểm tra bản xuất của AI')
    return {...data,engine:'autonomous',views:proof.views,passes:proof.attempts.length,sourceDuration:proof.input.duration,
     mode:proof.sampleMode,prompt:proof.prompt,promptVersion:proof.promptVersion,commands:proof.commands,
-    confirmed:proof.attempts.every(record=>record.reported===MODEL&&record.reportedEffort===EFFORT)}
+    model:proof.model,effort:proof.effort,
+    confirmed:!!proof.model&&proof.attempts.length>0&&proof.attempts.every(record=>record.reported===proof.model&&(proof.effort==='auto'||record.reportedEffort===proof.effort))}
   }catch(err){
    ctx.signal.throwIfAborted()
    if(attempt||!err.known||err.status!==422)throw err

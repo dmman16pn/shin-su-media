@@ -20,7 +20,7 @@ async function examine({clip,start,seconds,frames,audio}){
  const file=resolve(clip==='TIENG'?'../source/TIENG.wav':/^(MAU|GOC|CANH_\d{3})$/.test(clip)?'../source/'+clip+'.mp4':basename(clip))
  const st=await lstat(file)
  if(!st.isFile()||st.nlink!==1||await realpath(file)!==file)throw Error()
- const ff=async(t,...opts)=>(await run('/opt/homebrew/bin/ffmpeg',['-nostdin','-v','error','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm,avi,wav,mp3','-threads','2','-ss',String(t),'-i',file,...opts,'pipe:1'],{encoding:'buffer',maxBuffer:2000000,timeout:30000})).stdout
+ const ff=async(t,...opts)=>(await run('ffmpeg',['-nostdin','-v','error','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm,avi,wav,mp3','-threads','2','-ss',String(t),'-i',file,...opts,'pipe:1'],{env:{PATH:process.env.SSM_VIEWER_PATH||'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'},encoding:'buffer',maxBuffer:2000000,timeout:30000})).stdout
  const content=[msg(clip+' '+start.toFixed(3)+'s to '+(start+seconds).toFixed(3)+'s')]
  if(audio)try{
   const data=await ff(start,'-t',String(seconds),'-vn','-ac','1','-ar','24000','-f','wav')

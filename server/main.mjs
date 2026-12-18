@@ -1,3 +1,4 @@
+import {installation} from './local.mjs'
 import express from 'express'
 import multer from 'multer'
 import {fileURLToPath} from 'node:url'
@@ -12,8 +13,9 @@ import {studio} from './studio/routes.mjs'
 process.umask(0o077)
 const app=express(), api=express.Router(), jobs=new Map(), counts=new Map()
 const publicPath=fileURLToPath(new URL('../dist/',import.meta.url))
-const local='127.0.0.1:4510', domain='media.shinsulab.com'
-const hostOK=req=>[domain,local].includes(req.headers.host)
+const port=installation?.port??4510
+const local='127.0.0.1:'+port, domain=installation?null:'media.shinsulab.com'
+const hostOK=req=>req.headers.host===local||!!domain&&req.headers.host===domain
 const active=new Set()
 const stop=owner=>cancel(jobs.get(owner))
 const messages={measure:'lưu kết quả',learn:'lưu bài học','video-check':'kiểm tra bản xuất video','album-measure':'ghi nhận lượt lưu vào Ảnh','album-learn':'ghi nhớ cách lưu vào Ảnh'}
@@ -23,6 +25,7 @@ messages['studio-library']='đọc kho video chung'
 messages['studio-transfer']='ghi nhận việc dùng video trong kho chung'
 Object.assign(messages,{'voice-make':'tạo giọng Kim Mỹ','voice-learn':'học từ góp ý giọng','voice-rules':'đọc bài học giọng','drive-read':'đọc kho cảnh Drive','drive-write':'cập nhật nguồn Drive','drive-edit':'chuẩn bị cảnh và âm thanh'})
 messages['voice-review-read']='đối chiếu lời đọc Kim Mỹ'
+messages['local-setup']='kiểm tra bản cài trên máy'
 messages['quota-read']='đọc hạn mức Codex'
 messages['quota-learn']='ghi nhớ mức nhắc Codex'
 const warnings=new Set()
@@ -54,7 +57,7 @@ app.use((req,res,next)=>{
  if(req.headers.host===domain&&req.headers['x-forwarded-proto']!=='https')return res.redirect(308,'https://'+domain+'/')
  next()
 })
-app.get('/healthz',async(req,res)=>{await pool.query('SELECT 1');res.json({ok:true,app:'shin-su-media'})})
+app.get('/healthz',async(req,res)=>{await pool.query('SELECT 1');res.json({ok:true,app:'shin-su-media',...(installation?{local:true,pid:process.pid}:{} )})})
 api.use((req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method)){
   const origin=req.headers.host===domain?'https://'+domain:'http://'+local
@@ -87,7 +90,7 @@ api.get('/alerts',async(req,res)=>{
  if(req.me.role!=='admin')return res.json([])
  const list=await rows('SELECT stage FROM alerts WHERE unseen')
  const issues=new Set([...warnings,...list.map(i=>i.stage)])
- res.json([...issues].map(s=>'Sếp Mẫn ơi, bước '+messages[s]+' đã gặp lỗi ít nhất 2 lần liên tiếp. Vui lòng kiểm tra ngay.'))
+ res.json([...issues].map(s=>'Bước '+messages[s]+' đã gặp lỗi ít nhất 2 lần liên tiếp. Vui lòng kiểm tra ngay.'))
 })
 api.post('/alerts/read',async(req,res)=>{
  check(req.me.role==='admin',403,'Chỉ quản trị viên.')
@@ -150,7 +153,7 @@ async function start(req,params){
   check(usage.total<(user.role==='admin'?150:40),429,'Đã đạt số lượt mỗi giờ. Hãy thử lại sau.')
   const thread=existing?await getThread(owner,existing,c):await first('INSERT INTO threads(owner,title,readonly) VALUES($1,$2,$3) RETURNING id,readonly',[owner,[...prompt.replace(/\s+/g,' ')].slice(0,90).join(''),req.body.readonly==='true'],c)
   const history=await rows("SELECT prompt,reply FROM turns WHERE thread=$1 AND status='ok' ORDER BY started",[thread.id],c)
-  const applied=(await book(owner,c)).filter(l=>l.enabled&&!l.shared&&!l.quota_rule&&!l.album_key&&!l.style_id&&!l.sample_hash)
+  const applied=(await book(owner,c)).filter(l=>l.enabled&&!l.shared&&!l.local_rule&&!l.quota_rule&&!l.album_key&&!l.style_id&&!l.sample_hash)
   const contextMap=new Map()
   const prior=await rows('SELECT DISTINCT ON (m.filename) filename,m.content FROM media m JOIN turns t ON t.id=m.turn WHERE t.thread=$1 ORDER BY filename,t.started DESC,m.uploaded ASC',[thread.id],c)
   for(const f of [...prior,...files])contextMap.set(f.filename,f)
@@ -226,13 +229,14 @@ app.use((e,req,res,next)=>{
  const bad=e instanceof multer.MulterError||e.type==='entity.too.large'
  res.status(bad?413:e.known?e.status:e.status===400?400:500).json({message:bad?'Tối đa 4 tệp, mỗi tệp 6 MB.':e.known?e.message:'Chưa thể thực hiện, vui lòng thử lại.'})
 })
+if(!installation&&process.env.SSM_INTERNAL!=='1')throw Error('Dùng bash scripts/local.sh setup cho bản cài cá nhân.')
 await schema()
 const lock=await pool.connect()
 if(!(await first("SELECT pg_try_advisory_lock(45102026) AS ok",[],lock)).ok)throw Error('Đã có máy chủ đang chạy.')
 lock.on('error',()=>shutdown())
 await video.recover()
 await pool.query("UPDATE turns SET status='stopped',reply='Tác vụ bị gián đoạn khi khởi động lại. Hãy kiểm tra trước khi gửi lại.',finished=now() WHERE status='running'")
-const server=app.listen(4510,'127.0.0.1',()=>{console.log('Shin Su Media 5.1 running');process.send?.('ready')})
+const server=app.listen(port,'127.0.0.1',()=>{console.log('Shin Su Media running');process.send?.('ready')})
 server.requestTimeout=60000
 let closing=false
 async function shutdown(){

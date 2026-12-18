@@ -1,5 +1,6 @@
 import {schema,transaction,pool,first,encode,phone,text,audit} from './db.mjs'
 import {readFileSync} from 'node:fs'
+if(process.env.SSM_INTERNAL!=='1')throw Error('Mở bản cài cá nhân bằng bash scripts/local.sh setup để tạo tài khoản.')
 try{
  const [tel,secret]=readFileSync(0,'utf8').replace(/\r/g,'').split('\n')
  await schema()

@@ -1,8 +1,9 @@
+import {installation} from './local.mjs'
 import {Pool} from 'pg'
 import {promisify} from 'node:util'
 import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
-export const pool=new Pool({database:'shin_su_media',user:'shin_su_media',host:'/tmp',port:5432,max:8,connectionTimeoutMillis:5000})
+export const pool=new Pool({...(installation?.database??{database:'shin_su_media',user:'shin_su_media',host:'/tmp',port:5432}),max:8,connectionTimeoutMillis:5000})
 pool.on('error',e=>console.error('pg',e.code))
 export const rows=async (q,a=[],db=pool)=>(await db.query(q,a)).rows
 export const first=async (...args)=>(await rows(...args))[0]
@@ -53,6 +54,7 @@ const lessonQuery=`SELECT l.id,l.rule,coalesce(l.source,l.video_source) AS sourc
  l.owner,m.name AS creator,(${videoLesson}) AS shared,
  CASE WHEN starts_with(l.norm,chr(10)||'album:') THEN l.norm END AS album_key,
  starts_with(l.norm,chr(10)||'quota:') AS quota_rule,
+ CASE WHEN starts_with(l.norm,chr(10)||'local:') THEN l.norm END AS local_rule,
  CASE WHEN NOT starts_with(l.norm,chr(10)||'album:') THEN coalesce(s.name,linked.name,CASE WHEN l.video_source IS NOT NULL THEN j.title||' · mẫu '||left(j.proof->>'referenceHash',8) END) END AS style_name,
  CASE WHEN NOT starts_with(l.norm,chr(10)||'album:') THEN coalesce(s.fingerprint,j.proof->>'referenceHash') END AS sample_hash
  FROM lessons l JOIN members m ON m.id=l.owner
@@ -90,6 +92,12 @@ export async function saveRule(c,owner,source,value,existing=null,enabled=true,s
  if(existing){
   const found=previous.find(l=>l.id===existing)
   check(found,404,'Không tìm thấy bài học.')
+  if(found.local_rule){
+   await c.query('INSERT INTO lesson_backups(owner,previous) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET previous=excluded.previous,created=now()',[owner,JSON.stringify(previous)])
+   await c.query('UPDATE lessons SET enabled=$1,rule=$2,updated=now() WHERE owner=$3 AND id=$4',[enabled,rule,owner,existing])
+   await c.query('UPDATE members SET learned=now() WHERE id=$1',[owner])
+   return
+  }
   if(found.album_key||found.quota_rule){
    check(rule===found.rule,400,found.quota_rule?'Chỉnh mức nhắc trong Hạn mức Codex.':'Chỉ bật hoặc tắt cách lưu vào Ảnh.')
    await c.query('INSERT INTO lesson_backups(owner,previous) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET previous=excluded.previous,created=now()',[owner,JSON.stringify(previous)])
@@ -104,7 +112,7 @@ export async function saveRule(c,owner,source,value,existing=null,enabled=true,s
  if(style&&!sampleHash)sampleHash=(await first('SELECT fingerprint FROM studio_styles WHERE id=$1',[style],c))?.fingerprint
  const video=!!(style||sampleHash)
  const norm=(video?'\n'+(sampleHash||style)+'\n':'')+normalize(rule)
- const dupe=previous.find(l=>!l.album_key&&!l.quota_rule&&l.id!==existing&&(l.sample_hash||null)===(sampleHash||null)&&normalize(l.rule)===normalize(rule))
+ const dupe=previous.find(l=>!l.local_rule&&!l.album_key&&!l.quota_rule&&l.id!==existing&&(l.sample_hash||null)===(sampleHash||null)&&normalize(l.rule)===normalize(rule))
  check(existing||dupe||previous.length<40,409,'Đã đủ 40 bài. Hãy gộp hoặc sửa bài cũ.')
  await c.query('INSERT INTO lesson_backups(owner,previous) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET previous=excluded.previous,created=now()',[owner,JSON.stringify(previous)])
  if(dupe&&existing&&existing!==dupe.id){

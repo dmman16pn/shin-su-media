@@ -4,8 +4,8 @@ import {homedir} from 'node:os'
 import {check} from './db.mjs'
 import {knownEffort,levels,preference} from '../shared/effort.mjs'
 
-export const cli='/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
-export const cliEnv={HOME:homedir(),LANG:'en_US.UTF-8',PATH:'/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin'}
+import {cli,cliEnv} from './codex-bin.mjs'
+export {cli,cliEnv}
 const valid = name=>typeof name==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,119}$/.test(name)
 export function publicList(entries){
  const models=new Map()
@@ -33,7 +33,7 @@ async function readServer(method,handle){
  let seq=1
  const request=params=>send({id:++seq,method,...(params?{params}:{})})
  try{
-  send({id:seq,method:'initialize',params:{clientInfo:{name:'shin_su_media',title:'Shin Su Media',version:'5.1.0'}}})
+  send({id:seq,method:'initialize',params:{clientInfo:{name:'shin_su_media',title:'Shin Su Media',version:'5.2.0'}}})
   for await(const line of createInterface({input:proc.stdout,crlfDelay:Infinity})){
    let e
    try{e=JSON.parse(line)}catch{continue}

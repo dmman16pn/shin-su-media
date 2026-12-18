@@ -4,10 +4,11 @@ import {createReadStream,constants} from 'node:fs'
 import {mkdir,open,rm,rename,stat,statfs,readdir,copyFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
+import {installation} from '../local.mjs'
 import {pool,rows,first,transaction,id,text,check,saveRule,studioLessons,audit} from '../db.mjs'
 import {library,styleFor,renameStyle,requireManager,guardName,availableMovie} from './library.mjs'
 import {address,fetchVideo,LIMIT} from './remote.mjs'
-import {learnStyle,mediaStep,VERSION,MODEL,EFFORT} from './planner.mjs'
+import {learnStyle,mediaStep,VERSION,videoSettings} from './planner.mjs'
 import {EDITOR_VERSION,evidence,finishFilm} from './editor.mjs'
 import {editRequest} from './request.mjs'
 import {inspectInput} from './verified.mjs'
@@ -20,7 +21,12 @@ import {filters,driveRoutes} from './drive.mjs'
 import {prepareMontage} from './montage.mjs'
 import {projectRoutes} from './projects.mjs'
 
-const root=join(homedir(),'Library','Application Support','Shin Su Media Web','studio')
+// In a self-hosted install none of the private services or the signed iOS
+// shortcut belong to this server. Gate both route registration and queued jobs.
+const internal=!installation
+const features=Object.freeze({drive:internal,voices:internal,channelProjects:internal,shortcut:internal})
+const storage=installation?.root??join(homedir(),'Library','Application Support','Shin Su Media Web')
+const root=join(storage,'studio')
 const scratch=join(root,'scratch'),outputs=join(root,'outputs')
 const pathFor=key=>join(outputs,id(key)+'.mp4')
 const posterFor=key=>join(outputs,id(key)+'.jpg')
@@ -47,18 +53,18 @@ export function studio(api,{measured,active,app}){
  const router=express.Router(),jobs=new Map(),uploads=new Map()
  api.use('/studio',router)
  masterRoutes(router,measured)
- if(app)albumRoutes(app,router,{measured,pathFor})
+ if(app)albumRoutes(app,router,{measured,pathFor,shortcut:features.shortcut})
  let queue=Promise.resolve()
  let revision=randomUUID()
  const changed=()=>{revision=randomUUID()}
- const voices=voiceRoutes(router,{root,measured,active,changed})
- driveRoutes(router,measured)
- projectRoutes(app,router,measured)
- const cancel=owner=>{jobs.get(owner)?.controller.abort();voices.cancel(owner)}
- const cancelAll=()=>{for(const key of jobs.keys())cancel(key);voices.cancelAll()}
+ const voices=features.voices?voiceRoutes(router,{root,measured,active,changed}):null
+ if(features.drive)driveRoutes(router,measured)
+ if(features.channelProjects)projectRoutes(app,router,measured)
+ const cancel=owner=>{jobs.get(owner)?.controller.abort();voices?.cancel(owner)}
+ const cancelAll=()=>{for(const key of jobs.keys())cancel(key);voices?.cancelAll()}
  async function recover(){
   await seedMaster()
-  await voices.recover()
+  await voices?.recover()
   await mkdir(scratch,{recursive:true,mode:0o700})
   await mkdir(outputs,{recursive:true,mode:0o700})
   await pool.query("UPDATE studio_jobs SET status='stopped',stage='Máy chủ vừa khởi động lại. Vui lòng gửi lại video.',finished=now() WHERE status='running'")
@@ -115,7 +121,7 @@ export function studio(api,{measured,active,app}){
     check(!dup,409,'Tên phong cách đã có trong kho chung. Hãy chọn tên mới.')
     await stage(ctx,'scan','Đang đo nhịp và đọc hình video mẫu')
     const scan=await mediaStep(ctx,'analyze')
-    await stage(ctx,'ai','Astra Max đang phân tích 10 nhóm phong cách')
+    await stage(ctx,'ai','Codex đang phân tích 10 nhóm phong cách')
     const {value,proof}=await learnStyle(ctx,scan)
     proof.input=synopsis(scan)
     signal.throwIfAborted()
@@ -214,7 +220,8 @@ export function studio(api,{measured,active,app}){
    const ctx=byKey(job.id)
    if(ctx)Object.assign(job,runningInfo(ctx,req.me.id))
   }
-  res.json({...data,revision:snapshot,model:MODEL,effort:EFFORT})
+  const model=await videoSettings().catch(()=>null)
+  res.json({...data,revision:snapshot,features,model:model?.id??null,effort:model?.effort??null})
  })
  router.patch('/styles/:id',async(req,res)=>{
   const key=id(req.params.id),name=text(req.body?.name,64)
@@ -287,10 +294,12 @@ export function studio(api,{measured,active,app}){
   check(learn||kind==='edit',400,'Chọn học mẫu hoặc dựng video.')
   let track=null
   if(body.track!=null){
+   check(features.drive,400,'Kho cảnh Drive chưa được kết nối trên máy này. Hãy chọn video gốc.')
    const t=body.track
    check(!learn&&!body.reference&&body.style&&['kim','voice','original'].includes(t.mode),400,'Chọn DNA và nguồn âm thanh để dựng từ Drive.')
    track={mode:t.mode,filter:filters(t.filter)}
    if(t.mode==='kim'){
+    check(features.voices,400,'Chưa kết nối dịch vụ tạo giọng trên máy này.')
     check(!body.url&&!body.upload,400,'Chọn một nguồn tiếng duy nhất.')
     if(t.voice){
      check(t.voiceModel===undefined,400,'Chọn bản WAV đã lưu hoặc tạo một bản đọc mới.')

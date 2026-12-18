@@ -25,23 +25,31 @@ export function Password({label='Mật khẩu',field='password',fresh=false}){
  return <label className="field">{label}<span className="box"><LockKeyhole/><input type={visible?'text':'password'} name={field} required minLength={fresh?10:1} maxLength={128} autoComplete={fresh?'new-password':'current-password'} placeholder={fresh?'Ít nhất 10 ký tự':'Nhập mật khẩu'}/><button type="button" aria-label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>set(!visible)}>{visible?<EyeOff/>:<Eye/>}</button></span></label>
 }
 function Tel({login=false}){return <label className="field">Số điện thoại<span className="box"><Phone/><input name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete={login?'username':'off'} required placeholder="Nhập số điện thoại"/></span></label>}
-export function Login({onLogin,notice}){
+export function Login({onLogin,notice,setupToken}){
+ const setup=!!setupToken
  const [error,set]=useState(notice),[busy,setBusy]=useState(false)
  async function submit(e){
   e.preventDefault()
   const data=Object.fromEntries(new FormData(e.currentTarget))
+  if(setup){
+   if(data.password!==data.confirm)return set('Hai mật khẩu chưa trùng khớp.')
+   delete data.confirm
+   data.token=setupToken
+  }
   setBusy(true);set('')
-  try{const member=await api('/login','POST',data);onLogin(member);try{localStorage.setItem('auth-updated',Date.now())}catch{}}catch(e){set(e.message)}finally{setBusy(false)}
+  try{const member=await api(setup?'/setup':'/login','POST',data);onLogin(member);try{localStorage.setItem('auth-updated',Date.now())}catch{}}catch(e){set(e.message)}finally{setBusy(false)}
  }
- return <main className="login">
-  <div className="loginScene"><Brand/><div className="hello"><h1>Chào mừng <span>trở lại!</span></h1><p>Cùng Codex biến ý tưởng thành hiện thực.</p></div></div>
+ return <main className={setup?'login setup':'login'}>
+  <div className="loginScene"><Brand/><div className="hello"><h1>{setup?<>Xin <span>chào!</span></>:<>Chào mừng <span>trở lại!</span></>}</h1><p>Cùng Codex biến ý tưởng thành hiện thực.</p></div></div>
   <div className="loginPane"><form className="loginCard" onSubmit={submit}>
-   <div className="loginTitle"><span className="loginBadge"><ShieldCheck/></span><h1>Đăng nhập</h1></div>
-   <p className="lead">Dùng tài khoản Shin Su Media của bạn.</p>
-   <Tel login/><Password/>
+   <div className="loginTitle"><span className="loginBadge"><ShieldCheck/></span><h1>{setup?'Thiết lập ban đầu':'Đăng nhập'}</h1></div>
+   <p className="lead">{setup?'Tạo quản trị viên cho máy này.':'Dùng tài khoản Shin Su Media của bạn.'}</p>
+   {setup&&<label className="field">Họ và tên<span className="box"><UserRound/><input name="name" placeholder="Nhập tên của bạn" maxLength={60} autoComplete="name" required/></span></label>}
+   <Tel login/><Password fresh={setup}/>
+   {setup&&<Password fresh field="confirm" label="Nhập lại mật khẩu"/>}
    {error&&<p className="error" role="alert">{error}</p>}
-   <button className="primary full" disabled={busy}>{busy?'Đang đăng nhập…':'Đăng nhập'} <ArrowRight/></button>
-   <small>Chưa có tài khoản? Liên hệ quản trị viên để được cấp quyền.</small>
+   <button className="primary full" disabled={busy}>{setup?(busy?'Đang tạo…':'Tạo quản trị viên'):(busy?'Đang đăng nhập…':'Đăng nhập')} <ArrowRight/></button>
+   <small>{setup?'Đặt mật khẩu riêng cho ứng dụng. Codex dùng phiên đăng nhập trên máy.':'Chưa có tài khoản? Liên hệ quản trị viên để được cấp quyền.'}</small>
   </form></div>
  </main>
 }

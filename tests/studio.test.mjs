@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {address,platform,publicV4,LIMIT} from '../server/studio/remote.mjs'
-import {MODEL,EFFORT,sections,mediaStep} from '../server/studio/planner.mjs'
+import {videoSettings,sections,mediaStep} from '../server/studio/planner.mjs'
 import {modelArgs} from '../server/models.mjs'
 import {readFile,mkdtemp,rm,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
@@ -22,10 +22,25 @@ test('platform extraction only uses canonical typed video IDs, never a user-cont
  assert.equal(platform(address('https://youtube.com.example.org/watch?v=ABCDEFGHIJK')),null)
  assert.equal(platform(address('https://example.org/clip.mp4')),null)
 })
-test('studio uses its pinned model and independent prompt phases',async()=>{
- assert.equal(MODEL,'gpt-6.3-astra')
- assert.equal(EFFORT,'max')
- assert.deepEqual(modelArgs({id:MODEL,effort:EFFORT,efforts:['max']}),['--model','gpt-6.3-astra','-c','model_reasoning_effort="max"'])
+test('studio validates the local model and pins its supported effort',async()=>{
+ const read=async()=>({models:[
+  {id:'words',images:false,isDefault:true},
+  {id:'blocked',images:true,disabled:true},
+  {id:'first',images:true},
+  {id:'recommended',images:true,isDefault:true,efforts:['medium','high'],defaultEffort:'medium'}
+ ]})
+ assert.deepEqual(modelArgs(await videoSettings(read,{SSM_LOCAL:'1'})),['--model','recommended','-c','model_reasoning_effort="medium"'])
+ assert.deepEqual(modelArgs(await videoSettings(read,{SSM_LOCAL:'1',SSM_VIDEO_MODEL:'first'})),['--model','first'])
+ assert.deepEqual(modelArgs(await videoSettings(read,{SSM_LOCAL:'1',SSM_VIDEO_EFFORT:'high'})),['--model','recommended','-c','model_reasoning_effort="high"'])
+ await assert.rejects(videoSettings(read,{SSM_LOCAL:'1',SSM_VIDEO_EFFORT:'max'}),{status:409})
+ for(const id of ['words','blocked','missing','--help'])await assert.rejects(videoSettings(read,{SSM_LOCAL:'1',SSM_VIDEO_MODEL:id}),{status:503})
+ await assert.rejects(videoSettings(async()=>({models:[]}),{}),{status:503})
+})
+test('internal deployment retains its existing model and effort',async()=>{
+ const read=async()=>({models:[{id:'recommended',images:true,isDefault:true},{id:'gpt-6.3-astra',images:true,efforts:['max']}]})
+ assert.deepEqual(modelArgs(await videoSettings(read,{})),['--model','gpt-6.3-astra','-c','model_reasoning_effort="max"'])
+})
+test('studio keeps independent prompt phases',async()=>{
  assert.equal(new Set(sections).size,10)
  const read=f=>readFile(new URL('../server/studio/prompts/'+f+'.txt',import.meta.url),'utf8')
  const [decode,beauty,edit]=await Promise.all(['decode','beauty','edit'].map(read))

@@ -17,7 +17,7 @@ const fileAccept='.png,.jpeg,.jpg,.webp,.txt,.md,.srt,.csv,.vtt,.json,.html,.xml
 function initials(name){return name.trim().split(/\s+/).slice(-2).map(x=>x[0]).join('').toUpperCase()}
 function Rule({item,save}){
  const [rule,set]=useState(item.rule),[enabled,enable]=useState(item.enabled)
- const title=item.shared?'Video chung · '+(item.style_name||'Mẫu gốc')+' · '+item.creator:item.album_key?'Lưu vào Ảnh · iPhone':item.quota_rule?'Hạn mức Codex':'Trò chuyện'
+ const title=item.local_rule?'Cài đặt trên máy':item.shared?'Video chung · '+(item.style_name||'Mẫu gốc')+' · '+item.creator:item.album_key?'Lưu vào Ảnh · iPhone':item.quota_rule?'Hạn mức Codex':'Trò chuyện'
  if(item.canManage===false)return <article className="lesson"><small>{title} · Bài {item.id.slice(0,8)}{item.source?' · Lượt '+item.source.slice(0,8):''} · {time(item.updated)}</small><p>{rule}</p><small>{enabled?'Đang áp dụng':'Đã tắt'} · Chỉ người tạo và quản trị viên được sửa</small></article>
  return <article className="lesson"><small>{title} · Bài {item.id.slice(0,8)}{item.source?' · Lượt '+item.source.slice(0,8):''} · {time(item.updated)}</small>
  {item.album_key||item.quota_rule?<p>{rule}</p>:<textarea aria-label="Nội dung bài học" value={rule} rows={3} maxLength={320} onChange={e=>set(e.target.value)}/>}
@@ -222,8 +222,8 @@ function Workspace({me,out}){
   </header>
   {!!alerts.length&&<div className="warning">{alerts.join(' ')} <button onClick={()=>api('/alerts/read','POST',{}).then(()=>setAlerts([])).catch(problem)}>Đã xem</button></div>}
   {!chat?<section className="greet">
-   <h1>Chào <span>{admin?'Sếp Mẫn':me.name.split(' ').at(-1).length>13?'bạn':me.name.split(' ').at(-1)}</span>!</h1>
-   <p>Hôm nay {admin?'Sếp':'bạn'} muốn Codex làm gì?</p>
+   <h1>Chào <span>{me.name.split(' ').at(-1).length>13?'bạn':me.name.split(' ').at(-1)}</span>!</h1>
+   <p>Hôm nay bạn muốn Codex làm gì?</p>
    <small className="mobile"><i className={indicator}/>{status}</small>
   </section>:<section className="conversation" ref={area}>
    {chat.turns.map(t=><article key={t.id}>
@@ -292,16 +292,24 @@ function Workspace({me,out}){
  {snack&&<div className="snack" role="status">{snack}</div>}
  </div>
 }
+function takeSetupToken(){
+ const match=/^#setup=([a-f0-9]{64})$/.exec(location.hash)
+ if(!match)return ''
+ history.replaceState(null,'',location.pathname+location.search)
+ return location.hostname==='127.0.0.1'&&location.protocol==='http:'?match[1]:''
+}
 function App(){
+ const [setupToken,clearSetup]=useState(takeSetupToken)
  const [me,set]=useState(undefined),[notice,notify]=useState('')
+ function signedIn(me){clearSetup('');set(me)}
  useEffect(()=>{
   const reset=()=>{notify('Phiên đăng nhập đã kết thúc.');set(null)}
-  api('/me','GET',undefined,true).then(set).catch(()=>set(null))
+  api('/me','GET',undefined,true).then(signedIn).catch(()=>set(null))
   function updated(event){if(event.key==='auth-updated')location.reload()}
   window.addEventListener('storage',updated)
   window.addEventListener('signed-out',reset)
   return()=>{window.removeEventListener('storage',updated);window.removeEventListener('signed-out',reset)}
  },[])
- return me===undefined?<div className="splash"><Brand/></div>:me?<Workspace me={me} out={()=>{notify('');set(null)}}/>:<Login notice={notice} onLogin={set}/>
+ return me===undefined?<div className="splash"><Brand/></div>:me?<Workspace me={me} out={()=>{notify('');set(null)}}/>:<Login notice={notice} setupToken={setupToken} onLogin={signedIn}/>
 }
 createRoot(document.getElementById('root')).render(<App/>)

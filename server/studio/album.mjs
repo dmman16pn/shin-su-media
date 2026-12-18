@@ -35,13 +35,13 @@ async function setPreference(c,owner,key,norm,enabled){
  await c.query('UPDATE members SET learned=now() WHERE id=$1',[owner])
  return saved
 }
-export function albumRoutes(app,router,{measured,pathFor}){
- const pending=tickets()
- router.get('/album/shortcut',(req,res)=>{
+export function albumRoutes(app,router,{measured,pathFor,shortcut=false}){
+ const pending=shortcut?tickets():null
+ if(shortcut)router.get('/album/shortcut',(req,res)=>{
   res.set('Content-Disposition','attachment; filename="Shin Su Album.shortcut"')
   res.type('application/x-apple-shortcut').sendFile(installer,{cacheControl:false,lastModified:false})
  })
- router.get('/album/setting',async(req,res)=>{
+ if(shortcut)router.get('/album/setting',async(req,res)=>{
   const pref=await preference(req.me.id,deviceKey(req.get('X-Shin-Device')))
   res.json({pref:pref||null})
  })
@@ -50,12 +50,13 @@ export function albumRoutes(app,router,{measured,pathFor}){
   const {device,event,mode}=req.body||{}
   check(['shortcut','share'].includes(mode)&&['start','enable','disable','saved','missing','cancel','failed','handed'].includes(event),400,'Thao tác lưu chưa hợp lệ.')
   const direct=mode==='shortcut'
+  check(!direct||shortcut,404,'Máy chủ này hỗ trợ lưu video qua bảng chia sẻ.')
   check(direct||!['enable','disable'].includes(event),400,'Hãy chọn lại cách lưu.')
   const norm=deviceKey(device)
   const change=direct&&['enable','disable','saved','missing'].includes(event)
   const pref=await measured(change?'album-learn':'album-measure',()=>transaction(async c=>{
    check(await first('SELECT j.id FROM studio_jobs j WHERE '+availableMovie,[key],c),404,'Không có video này.')
-   const current=await preference(owner,norm,c)
+   const current=shortcut?await preference(owner,norm,c):null
    if(direct&&event==='start')check(current?.enabled,409,'Hãy bật lại Phím tắt hoặc dùng bảng chia sẻ.')
    const next=change?await setPreference(c,owner,key,norm,event==='enable'||event==='saved'):current
    await audit(c,owner,key,'album-'+event,mode+(next?.id?' · '+next.id:''))
@@ -64,6 +65,7 @@ export function albumRoutes(app,router,{measured,pathFor}){
   const ticket=direct&&event==='start'?pending.issue({owner,key,session:req.digest}):undefined
   res.json({pref:pref||null,ticket})
  })
+ if(!shortcut)return
  // Sole endpoint without a browser cookie. Require the secret header, consume
  // it before the first await, then re-check session, account and output.
  app.get('/album/video.mp4',async(req,res)=>{

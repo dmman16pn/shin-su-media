@@ -5,9 +5,9 @@ import {lstat,open,realpath} from 'node:fs/promises'
 import {join} from 'node:path'
 import {check} from '../db.mjs'
 import {processTool} from './planner.mjs'
-const tools={PATH:'/usr/bin:/bin:/opt/homebrew/bin',LANG:'en_US.UTF-8'}
-const probe=(args,ctx)=>processTool('/opt/homebrew/bin/ffprobe',args,ctx,{env:tools,timeout:60000})
-const ffmpeg=(args,ctx,ms=600000)=>processTool('/opt/homebrew/bin/ffmpeg',['-nostdin','-v','error','-threads','3','-xerror',...args],ctx,{env:tools,timeout:ms})
+import {toolEnv as tools} from './tools.mjs'
+const probe=(args,ctx)=>processTool('ffprobe',args,ctx,{env:tools,timeout:60000})
+const ffmpeg=(args,ctx,ms=600000)=>processTool('ffmpeg',['-nostdin','-v','error','-threads','3','-xerror',...args],ctx,{env:tools,timeout:ms})
 const fmt=['-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm']
 async function streams(ctx,file){
  const result=await probe(['-v','error',...fmt,'-show_entries','format=duration,format_name:stream=codec_type,codec_name,pix_fmt,width,height,duration,avg_frame_rate,nb_frames:stream_side_data=rotation','-of','json',file],ctx)

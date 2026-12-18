@@ -9,7 +9,9 @@ import {fileURLToPath} from 'node:url'
 import {check} from './db.mjs'
 
 import {cli,cliEnv,modelArgs,reportedModel,reportedEffort,rejectModel,rejectEffort,unavailable} from './models.mjs'
-const root=join(homedir(),'Library','Application Support','Shin Su Media Web','runs')
+import {disableFeature} from './codex-bin.mjs'
+import {installation} from './local.mjs'
+const root=join(installation?.root??join(homedir(),'Library','Application Support','Shin Su Media Web'),'runs')
 const disabled=['apps','multi_agent','plugins','hooks','computer_use','browser_use','image_generation','in_app_browser','view_image','shell_snapshot','skill_mcp_dependency_install']
 const schema=fileURLToPath(new URL('./answer.json',import.meta.url))
 const imageExt=new Set(['.png','.jpg','.jpeg','.webp'])
@@ -100,7 +102,7 @@ export async function invoke(job,params){
   const args=['exec','--ephemeral','--ignore-user-config','--skip-git-repo-check','--json',
    '-c','default_permissions="media"','-c','permissions.media.filesystem={":minimal"="read", ":workspace_roots"="'+(readonly||staff?'read':'write')+'"}',
    '-c','permissions.media.network.enabled=false','-c','approval_policy="never"','-c','web_search="disabled"','-c','project_doc_max_bytes=0',
-   ...flags.flatMap(feature=>['--disable',feature])]
+   ...flags.flatMap(disableFeature)]
   args.push(...modelArgs(params.model))
   if(staff)args.push('--output-schema',schema)
   for(const item of context)if(imageExt.has(extname(item.filename).toLowerCase())){
