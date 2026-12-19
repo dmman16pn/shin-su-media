@@ -1,3 +1,4 @@
+import {WorkPool} from './parallel.mjs'
 import {cloneRoutes,ownedProfile,parseCorrection} from './clones.mjs'
 import {remember} from './media-lessons.mjs'
 import {isClone} from '../../shared/voice.mjs'
@@ -11,30 +12,34 @@ import {callVoice,speak,voiceInput,readReview,voiceProfile} from './kim-my.mjs'
 import {defaultVoice,voiceModels,reuseVoice,voiceLabel,archivedVoice,legacyVoice} from '../../shared/voice.mjs'
 
 export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
- const profiles=cloneRoutes(router,{root,active,measured,changed,takeUpload})
+ const voices=new WorkPool()
+ const profiles=cloneRoutes(router,{root,active,measured,changed,takeUpload,voices})
  const dir=join(root,'voices'),file=key=>join(dir,id(key)+'.wav')
- const tasks=new Map()
+ const tasks=new Set()
+ const lookup=key=>[...tasks].find(t=>t.key===key)
  async function recover(){
   await profiles.recover()
   await mkdir(dir,{mode:0o700,recursive:true})
   await pool.query("UPDATE studio_voices SET status='stopped',stage='Máy chủ vừa khởi động lại. Hãy tạo lại giọng.',finished=now() WHERE status='running'")
  }
- const cancel=owner=>{profiles.cancel(owner);tasks.get(owner)?.control.abort()}
- const cancelAll=()=>{profiles.cancelAll();for(const owner of tasks.keys())cancel(owner)}
+ const cancel=owner=>{profiles.cancel(owner);for(const t of tasks)if(t.owner===owner)t.control.abort()}
+ const cancelAll=()=>{profiles.cancelAll();for(const t of tasks)t.control.abort()}
  async function create(owner,params,signal,parent){
   signal?.throwIfAborted()
-  check(!tasks.has(owner)&&tasks.size<5,409,'Đang tạo giọng. Hãy đợi lượt hiện tại hoàn tất.')
   const {script,speed,convert,title}=params
   const model=params.voiceModel
   if(isClone(model))await ownedProfile(owner,model)
   else{check(!installation,400,'Cần chọn giọng cá nhân.');voiceProfile(model)}
-  check(!tasks.has(owner)&&tasks.size<5,409,'Đang tạo giọng.')
+  signal?.throwIfAborted()
+  // Narrations belonging to accepted edits can always enter the voice queue.
+  check(parent||tasks.size<24&&[...tasks].filter(t=>t.owner===owner).length<12,429,'Hàng chờ giọng đã đầy. Hãy chờ một bản đọc hoàn tất.')
   const control=new AbortController()
   const stop=signal?AbortSignal.any([signal,control.signal]):control.signal
-  const job={control,parent}
-  tasks.set(owner,job)
+  const job={control,parent,owner}
+  tasks.add(job)
   try{
    const {id:key}=await transaction(async c=>{
+    check(await first('SELECT id FROM members WHERE id=$1 AND enabled FOR UPDATE',[owner],c),403,'Tài khoản đã bị khóa.')
     const limit=await first("SELECT count(*)::int AS n FROM studio_voices WHERE owner=$1 AND created>now()-interval '1 hour'",[owner],c)
     check(limit.n<24,429,'Đã đạt 24 lượt tạo giọng trong một giờ.')
     const r=await first('INSERT INTO studio_voices(owner,script,speed,convert,title,report) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',[owner,script,speed,convert,title,{model}],c)
@@ -42,9 +47,12 @@ export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
     return r
    })
    job.key=key;changed()
-   const work=(async()=>{
+   const run=async()=>{
     try{
-     await pool.query("UPDATE studio_voices SET stage='Đang đọc và kiểm tra lời' WHERE id=$1",[key])
+     stop.throwIfAborted()
+     const started=await pool.query("UPDATE studio_voices SET stage='Đang đọc và kiểm tra lời' WHERE id=$1 AND EXISTS (SELECT 1 FROM members WHERE id=$2 AND enabled)",[key,owner])
+     check(started.rowCount,403,'Tài khoản đã bị khóa.')
+     changed()
      const report=await measured('voice-make',()=>isClone(model)?profiles.speak(owner,params,file(key),stop):speak(key,params,file(key),stop))
      stop.throwIfAborted()
      await measured('measure',()=>transaction(async c=>{
@@ -59,11 +67,12 @@ export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
      await measured('measure',()=>pool.query('UPDATE studio_voices SET status=$2,stage=$3,finished=now() WHERE id=$1',[key,stopped?'stopped':'error',msg]))
      check(false,stopped?409:502,msg)
     }
-   })().finally(()=>{tasks.delete(owner);active.delete(work);changed()})
+   }
+   const work=voices.run(job,stop,run,run).finally(()=>{tasks.delete(job);active.delete(work);changed()})
    active.add(work)
    work.catch(()=>{})
    return {key,work}
-  }catch(e){tasks.delete(owner);throw e}
+  }catch(e){tasks.delete(job);throw e}
  }
  async function get(key){
   const v=await first("SELECT id AS key,coalesce(report->>'spoken',script) AS script,report->>'hash' AS hash,report->>'model' AS model FROM studio_voices WHERE id=$1 AND status='ok' AND NOT removed",[id(key)])
@@ -73,7 +82,7 @@ export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
  router.get('/voices',async(req,res)=>{
   const data=await rows("SELECT v.id,v.owner,m.name AS creator,v.created,v.finished,v.title,v.script,v.speed,v.convert,v.status,v.stage,v.report,r.rating,r.feedback,r.receipt FROM studio_voices v JOIN members m ON m.id=v.owner LEFT JOIN studio_voice_reviews r ON r.voice=v.id AND r.author=$1 WHERE NOT v.removed ORDER BY v.created DESC",[req.me.id])
   res.json(data.map(({owner,report,...v})=>({...v,...report&&{report:{name:report.name,variant:!!report.variantOf,attenuated:!!report.review?.attenuated,seconds:report.seconds,spoken:report.spoken,model:report.model,lessons:report.lessons,checked:report.checked,warnings:report.warnings,wordMatch:report.wordMatch,similarity:report.similarity}},
-   standalone:!tasks.get(owner)?.parent,mine:owner===req.me.id,canManage:canManage(req.me,owner)})))
+   position:voices.position(lookup(v.id)),standalone:!lookup(v.id)?.parent,mine:owner===req.me.id,canManage:canManage(req.me,owner)})))
  })
  router.post('/voices',async(req,res)=>{
   const {key}=await create(req.me.id,voiceInput(req.body))
@@ -110,7 +119,7 @@ export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
    check(row,404,'Không tìm thấy bản đọc.')
    requireManager(req.me,row.owner)
    if(row.status==='running'){
-    const task=tasks.get(row.owner)
+    const task=lookup(key)
     check(task?.key===key&&!task.parent,409,'Hãy dừng lượt dựng ở Thành phẩm.')
     task.control.abort()
     await audit(c,req.me.id,key,'voice-stop')

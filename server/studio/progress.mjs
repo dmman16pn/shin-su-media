@@ -18,19 +18,25 @@ export function baseline(kind,remote,media={}){
  return {fetch:remote?25:0,hash:.5,scan:1+d*(.08+.025*mp),speech:audio?2+d*.18:0,
   ai:76+1.65*Math.min(60,d)+.24*d,render:0,mix:0,verify:0,save:.2}
 }
-function calibrate(base,history,provider){
+function calibrate(base,history,provider,parallel){
  const adjusted={...base},applied=new Set()
  for(const phase of ['fetch','scan','speech','ai','render','mix','verify']){
   if(!base[phase])continue
   // Normalize each phase by workload. Skip unrelated sizes and use the median to damp outliers.
-  const factors=[]
+  const available=[],matching=[]
   for(const {id,timing:t} of history){
    if(t?.version!==1||!t.enabled)continue
    if(phase==='fetch'&&(!provider||t.provider!==provider))continue
    const unit=t.base?.[phase],actual=t.seconds?.[phase]
    if(!Number.isFinite(actual)||!(actual>0&&unit>0&&base[phase]/unit>=.3&&base[phase]/unit<=3.33))continue
-   factors.push(clamp(actual/unit,.2,5));applied.add(id)
+   const sample={id,ratio:clamp(actual/unit,.2,5)}
+   available.push(sample)
+   if((t.parallel??1)===parallel)matching.push(sample)
   }
+  // Prefer observed runs under the same load; fall back to comparable work.
+  const chosen=matching.length?matching:available
+  const factors=chosen.map(sample=>sample.ratio)
+  for(const sample of chosen)applied.add(sample.id)
   if(!factors.length)continue
   factors.sort((a,b)=>a-b)
   const n=factors.length,mid=(factors[Math.floor(n/2)]+factors[Math.floor((n-1)/2)])/2
@@ -41,7 +47,7 @@ function calibrate(base,history,provider){
 export class JobProgress{
  constructor(kind,remote=false,history=[],clock=()=>performance.now()/1000){
   this.kind=kind;this.remote=remote;this.history=history;this.clock=clock
-  this.created=this.since=clock();this.phase='queue';this.seconds={};this.percent=0
+  this.created=this.since=clock();this.phase='queue';this.seconds={};this.percent=0;this.parallel=1
   this.setMedia()
  }
  setTikTok(){
@@ -52,7 +58,15 @@ export class JobProgress{
  setMedia(media){
   this.base=baseline(this.kind,this.remote,media)
   if(this.seconds.reference>0)this.base.reference=this.seconds.reference
-  const {budget,used}=calibrate(this.base,this.history,this.provider)
+  this.adjust()
+ }
+ observeLoad(count){
+  if(count<=this.parallel)return
+  this.parallel=count
+  this.adjust()
+ }
+ adjust(){
+  const {budget,used}=calibrate(this.base,this.history,this.provider,this.parallel)
   this.budget=budget;this.used=used
  }
  enter(phase){
@@ -106,13 +120,18 @@ export class JobProgress{
    samples:this.used.length,rateBased,done:this.work?.done,total:this.work?.total}
  }
  record(){
-  return {version:1,enabled:true,provider:this.provider,seconds:{...this.seconds,[this.phase]:round(this.clock()-this.since)},
+  return {version:1,enabled:true,parallel:this.parallel,provider:this.provider,seconds:{...this.seconds,[this.phase]:round(this.clock()-this.since)},
    base:this.base,sources:this.used,predicted:Math.round(sum(Object.values(this.budget))),actual:round(this.clock()-this.created-(this.seconds.queue||0))}
  }
 }
 export function currentProgress(ctx,queue){
  const result=ctx.tracker.snapshot()
- if(result.phase==='queue'){
+ if(result.phase==='queue'&&queue.position){
+  result.position=queue.position(ctx)
+  result.ahead=Math.max(0,result.position-1)
+  result.remainingSeconds+=queue.estimate(ctx,j=>j.tracker.snapshot().remainingSeconds)
+  if(result.position)result.label='Đang chờ · thứ '+result.position+' trong hàng '+(ctx.kind==='learn'?'học mẫu':'dựng video')
+ }else if(result.phase==='queue'){
   result.ahead=0
   for(const earlier of queue){
    if(earlier===ctx)break

@@ -9,14 +9,6 @@ import {rulesFor} from './media-lessons.mjs'
 import {isClone} from '../../shared/voice.mjs'
 import {installation} from '../local.mjs'
 
-// Only one model resident at once on the Mac. Inputs and generated speaker
-// prompts never cross the account boundary. Only completed WAVs are shared.
-let tail=Promise.resolve()
-function serial(fn){
- const next=tail.then(fn)
- tail=next.catch(()=>{})
- return next
-}
 export function parseCorrection(s){
  const pair=s.split('=>').map(v=>v.trim())
  return pair.length===2&&pair.every(v=>v.length&&v.length<=90)?pair:null
@@ -27,7 +19,7 @@ export async function ownedProfile(owner,model){
  check(row,403,'Chỉ chủ giọng mới có thể tạo lời đọc mới. Hãy chọn giọng của bạn.')
  return row
 }
-export function cloneRoutes(router,{root,active,measured,changed,takeUpload}){
+export function cloneRoutes(router,{root,active,measured,changed,takeUpload,voices}){
  const home=join(dirname(root),'clone-tools'),dir=join(root,'profiles'),bin=join(home,'venv/bin/python')
  const ready=()=>existsSync(bin)&&existsSync(join(home,'model.path'))&&existsSync(assets.WHISPER_MODEL)
  const path=key=>join(dir,id(key)+'.pt')
@@ -47,14 +39,15 @@ export function cloneRoutes(router,{root,active,measured,changed,takeUpload}){
   const name=text(req.body?.name,60),owner=req.me.id
   check(req.body.consent===true,400,'Cần xác nhận quyền sử dụng giọng.')
   check(ready(),503,'Chưa cài bộ tạo giọng trên máy này.')
-  check(!pending.has(owner)&&pending.size<4,409,'Đang xử lý mẫu giọng. Thử lại sau.')
+  check(pending.size<8&&[...pending.values()].filter(id=>id===owner).length<4,429,'Hàng chờ phân tích giọng đã đầy.')
   const work=takeUpload(owner,req.body.upload)
   const stop=new AbortController()
-  pending.set(owner,stop)
+  pending.set(stop,owner)
   let key
   try{
    await mkdir(dir,{recursive:true,mode:0o700})
    key=await transaction(async c=>{
+    check(await first('SELECT id FROM members WHERE id=$1 AND enabled FOR UPDATE',[owner],c),403,'Tài khoản đã bị khóa.')
     const {n}=await first('SELECT count(*)::int AS n FROM voice_profiles WHERE owner=$1',[owner],c)
     check(n<20,409,'Đã có 20 giọng. Hãy xóa bớt trước khi tạo.')
     const item=await first('INSERT INTO voice_profiles(owner,name) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id',[owner,name],c)
@@ -62,8 +55,8 @@ export function cloneRoutes(router,{root,active,measured,changed,takeUpload}){
     await audit(c,owner,item.id,'voice-enroll','consent')
     return item.id
    })
-  }catch(e){pending.delete(owner);await rm(work,{recursive:true,force:true});throw e}
-  const task=serial(async()=>{
+  }catch(e){pending.delete(stop);await rm(work,{recursive:true,force:true});throw e}
+  const run=async()=>{
    try{
     const info=await measured('voice-enroll',()=>encode('encode',work,key,{},stop.signal))
     await chmod(path(key),0o600)
@@ -79,7 +72,8 @@ export function cloneRoutes(router,{root,active,measured,changed,takeUpload}){
      await audit(c,owner,key,'voice-encoded',stop.signal.aborted?'stopped':'failed')
     }))
    }
-  }).finally(async()=>{pending.delete(owner);active.delete(task);changed();await rm(work,{recursive:true,force:true})})
+  }
+  const task=voices.run(stop,stop.signal,run,run).finally(async()=>{pending.delete(stop);active.delete(task);changed();await rm(work,{recursive:true,force:true})})
   active.add(task);task.catch(()=>{})
   changed();res.status(202).json({id:key})
  })
@@ -92,21 +86,20 @@ export function cloneRoutes(router,{root,active,measured,changed,takeUpload}){
   changed();res.json({ok:true})
  })
  async function speak(owner,params,file,signal){
-  return serial(async()=>{
-   const model=params.voiceModel,{id:key,name}=await ownedProfile(owner,model)
-   const rules=(await rulesFor(owner,model)).map(r=>({...r,pair:parseCorrection(r.rule)})).filter(r=>r.pair&&params.script.includes(r.pair[0]))
-   const work=await mkdtemp(join(root,'scratch','voice-'))
-   try{
-    const seed=params.seed||randomInt(1,1000000)
-    const report=await encode('speak',work,key,{...params,seed,replacements:rules.map(r=>r.pair)},signal)
-    const wav=join(work,'voice.wav')
-    const hash=digest(await readFile(wav))
-    check(report.seconds>0,422,'Không đọc được giọng.')
-    await chmod(wav,0o600);await rename(wav,file)
-    return {...report,seed,model,name,hash,code:'clone',checked:1,variantOf:params.variantOf,lessons:rules.map(r=>r.id)}
-   }finally{await rm(work,{recursive:true,force:true})}
-  })
+  signal.throwIfAborted()
+  const model=params.voiceModel,{id:key,name}=await ownedProfile(owner,model)
+  const rules=(await rulesFor(owner,model)).map(r=>({...r,pair:parseCorrection(r.rule)})).filter(r=>r.pair&&params.script.includes(r.pair[0]))
+  const work=await mkdtemp(join(root,'scratch','voice-'))
+  try{
+   const seed=params.seed||randomInt(1,1000000)
+   const report=await encode('speak',work,key,{...params,seed,replacements:rules.map(r=>r.pair)},signal)
+   const wav=join(work,'voice.wav')
+   const hash=digest(await readFile(wav))
+   check(report.seconds>0,422,'Không đọc được giọng.')
+   await chmod(wav,0o600);await rename(wav,file)
+   return {...report,seed,model,name,hash,code:'clone',checked:1,variantOf:params.variantOf,lessons:rules.map(r=>r.id)}
+  }finally{await rm(work,{recursive:true,force:true})}
  }
- return {speak,cancel:owner=>pending.get(owner)?.abort(),cancelAll:()=>{for(const op of pending.values())op.abort()},
+ return {speak,cancel:owner=>{for(const [op,user] of pending)if(user===owner)op.abort()},cancelAll:()=>{for(const op of pending.keys())op.abort()},
   recover:()=>pool.query("UPDATE voice_profiles SET state='error' WHERE state='running'")}
 }

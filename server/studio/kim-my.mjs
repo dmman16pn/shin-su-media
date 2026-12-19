@@ -1,8 +1,9 @@
 import {installation} from '../local.mjs'
 import {isClone} from '../../shared/voice.mjs'
 import {homedir} from 'node:os'
-import {join} from 'node:path'
-import {lstat,open,readFile,realpath,copyFile,unlink} from 'node:fs/promises'
+import {toolEnv} from './tools.mjs'
+import {join,dirname} from 'node:path'
+import {lstat,open,readFile,realpath,copyFile,mkdtemp,rm} from 'node:fs/promises'
 import {constants} from 'node:fs'
 import {check,id,text,digest} from '../db.mjs'
 import {processTool} from './planner.mjs'
@@ -91,24 +92,29 @@ export async function speak(key,params,dest,signal){
  const weights=join(speech,voice.model,'model.safetensors')
  check((await lstat(weights)).isFile()&&await realpath(weights)===weights,503,'Chưa tải được mô hình Kim Mỹ.')
  const name='shinsu_'+id(key)
- const path=join(homedir(),'Downloads/loi_thoai',name+'.wav')
- const [file,,spoken,code]=await callVoice('tao_loi_thoai',[params.script,params.speed,params.seed??1,params.convert,name,profile.code],signal,3600000)
- check(file&&code,502,'Chưa có tệp đọc từ giọng Kim Mỹ.')
- const stat=await lstat(path)
- check(stat.isFile()&&stat.size>44&&stat.size<200*1024*1024&&await realpath(path)===path,422,'Tệp giọng không hợp lệ.')
- const record=await speechReport(code,profile)
- check(voiceMatches(record,key,profile),502,'Chưa xác nhận được đúng giọng Kim Mỹ đã huấn luyện.')
- const info=await processTool('/opt/homebrew/bin/ffprobe',['-v','error','-format_whitelist','wav','-show_entries','format=duration','-of','csv=p=0',path],{dir:homedir(),signal})
- const seconds=Number(info)
- check(seconds>0&&Number.isFinite(seconds),422,'Đoạn đọc chưa có âm thanh.')
- const hash=digest(await readFile(path))
- signal.throwIfAborted()
- await copyFile(path,dest,constants.COPYFILE_EXCL)
- check(digest(await readFile(dest))===hash,500,'Chưa lưu đủ tệp giọng.')
- await unlink(path)
- const review=reviewVoice(record)
- const errors=(record.nghe_lai||[]).filter(x=>!x.chia_doi&&x.sai!=null)
- return {code,spoken:String(spoken||record.van_ban_doc||params.script),seconds,bytes:stat.size,hash,model:profile.model,
-  lessons:record.bai_ap||[],checked:errors.length,warnings:review.segments.filter(s=>s.warning).length,
-  similarity:record.giong_nhau,review,seed:record.seed,variantOf:params.variantOf||null}
+ const dir=await mkdtemp(join(dirname(dirname(dest)),'scratch','voice-'))
+ try{
+  const path=join(dir,name+'.wav')
+  const output=await processTool(join(speech,'.venv/bin/python'),['-IB',join(import.meta.dirname,'kim-worker.py'),dir],
+   {dir:speech,signal},{env:{...toolEnv,HOME:homedir(),TMPDIR:dir,GRADIO_ANALYTICS_ENABLED:'False',HF_HUB_OFFLINE:'1',OMP_NUM_THREADS:'2',OPENBLAS_NUM_THREADS:'1'},
+    input:JSON.stringify([params.script,params.speed,params.seed??1,params.convert,name,profile.code]),timeout:3600000})
+  const [spoken,code]=JSON.parse(output.trim().split('\n').at(-1))
+  check(code,502,'Chưa có tệp đọc từ giọng Kim Mỹ.')
+  const stat=await lstat(path)
+  check(stat.isFile()&&stat.size>44&&stat.size<200*1024*1024&&await realpath(path)===path,422,'Tệp giọng không hợp lệ.')
+  const record=await speechReport(code,profile)
+  check(voiceMatches(record,key,profile),502,'Chưa xác nhận được đúng giọng Kim Mỹ đã huấn luyện.')
+  const info=await processTool('/opt/homebrew/bin/ffprobe',['-v','error','-format_whitelist','wav','-show_entries','format=duration','-of','csv=p=0',path],{dir:homedir(),signal})
+  const seconds=Number(info)
+  check(seconds>0&&Number.isFinite(seconds),422,'Đoạn đọc chưa có âm thanh.')
+  const hash=digest(await readFile(path))
+  signal.throwIfAborted()
+  await copyFile(path,dest,constants.COPYFILE_EXCL)
+  check(digest(await readFile(dest))===hash,500,'Chưa lưu đủ tệp giọng.')
+  const review=reviewVoice(record)
+  const errors=(record.nghe_lai||[]).filter(x=>!x.chia_doi&&x.sai!=null)
+  return {code,spoken:String(spoken||record.van_ban_doc||params.script),seconds,bytes:stat.size,hash,model:profile.model,
+   lessons:record.bai_ap||[],checked:errors.length,warnings:review.segments.filter(s=>s.warning).length,
+   similarity:record.giong_nhau,review,seed:record.seed,variantOf:params.variantOf||null}
+ }finally{await rm(dir,{recursive:true,force:true})}
 }

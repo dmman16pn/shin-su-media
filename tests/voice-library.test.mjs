@@ -50,6 +50,7 @@ test('Reuse WAVs without synthesis. Variants migrate only archived scripts to V4
  pool.connect.mock.mockImplementation(async()=>({
   release(){},
   async query(q,args){
+   if(q.startsWith('SELECT id FROM members'))return {rows:[me]}
    if(q.startsWith('SELECT count'))return {rows:[{n:quota}]}
    if(q.startsWith('INSERT INTO studio_voices')){saved=args;throw mockStop}
    assert.ok(['BEGIN','ROLLBACK'].includes(q))

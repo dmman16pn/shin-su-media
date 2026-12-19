@@ -36,6 +36,15 @@ Cần macOS, Git, [Homebrew](https://brew.sh/) và [Codex đã đăng nhập](ht
 - **Quản lý nhân viên** dành cho quản trị viên. Tài khoản trên cùng máy chủ dùng chung kho dựng, nhưng chỉ người tạo và quản trị viên được quản lý tài nguyên của lượt đó.
 - **Sổ bài học** lưu góp ý và hướng dẫn xử lý lỗi. Có thể xem, chỉnh hoặc tắt bài. Góp ý video áp dụng theo mẫu, tách riêng với chat.
 
+## Làm nhiều việc cùng lúc
+
+Khi máy chủ nhận xong tệp, vào **Thành phẩm** và chọn **Dựng thêm video** hoặc **Học thêm mẫu**. Ở mục **Tạo voice**, gửi tiếp kịch bản khi bản trước vẫn đang chạy. Mỗi lượt có trạng thái riêng. Dừng một lượt không dừng những lượt khác. Nếu giọng được tạo trong quá trình dựng, hãy dừng ở video tương ứng.
+
+- Máy có từ 16 GB RAM và 6 CPU logic chạy tối đa hai lượt cho mỗi nhóm gồm dựng video, học mẫu, xử lý giọng và quét thư mục Drive. Máy nhỏ hơn chạy một lượt mỗi nhóm. Mỗi nhóm có hàng chờ riêng dùng chung cho cả máy.
+- Mỗi tài khoản có thể gửi tới 12 lượt dựng và học mẫu cộng lại, cùng 12 lượt tạo giọng độc lập đang chạy hoặc chờ. Mỗi hàng video và giọng nhận tối đa 24 lượt cho cả máy. Giới hạn theo giờ vẫn áp dụng. Giọng được tạo trong lượt dựng dùng chung tài nguyên xử lý giọng.
+- Trong **Thành phẩm → Thời gian xử lý**, xem thời gian chờ và bật hoặc tắt việc dùng số đo để dự báo. Hệ thống ưu tiên các lượt tương tự có cùng mức chạy song song. Hàng chờ chỉ tồn tại khi máy chủ đang chạy. Nếu máy chủ khởi động lại, cần gửi lại các lượt bị dừng.
+- Chat nhận tối đa 4 lượt trên các cuộc trò chuyện khác nhau cho cả máy. Mỗi cuộc trò chuyện xử lý từng tin theo thứ tự.
+
 ## Dữ liệu và AI
 
 Máy cài tự chạy máy chủ web và PostgreSQL riêng. Tài khoản, lịch sử, video và bài học bắt đầu trống. Không cần tài khoản Shin Su của nhà phát triển. Các lượt gọi Codex của một bản cài dùng phiên Codex của người chạy máy chủ và cùng tiêu thụ hạn mức của phiên đó. Khi thực hiện tác vụ, Codex có thể nhận nội dung yêu cầu, tệp, hình ảnh hoặc âm thanh cần phân tích. Hãy dùng dữ liệu bạn có quyền xử lý.

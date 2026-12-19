@@ -26,6 +26,7 @@ export async function library(me,c=pool){
    j.qa,j.reused,j.result_bytes,j.applied,coalesce(r.rating,0) AS rating,coalesce(r.feedback,'') AS feedback,
    v.positive,v.negative,j.proof->'decodedReference' AS decoded_reference,
    j.proof#>'{timing,enabled}' AS timing_enabled,j.proof#>'{timing,predicted}' AS predicted,
+   j.proof#>'{timing,parallel}' AS parallel,j.proof#>'{timing,seconds,queue}' AS queued_seconds,
    j.proof#>'{timing,actual}' AS actual,jsonb_array_length(j.proof#>'{timing,sources}') AS timing_samples
    FROM studio_jobs j JOIN members m ON m.id=j.owner
    LEFT JOIN studio_reviews r ON r.job=j.id AND r.author=$1

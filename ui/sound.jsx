@@ -31,6 +31,7 @@ export function useSound(tab,version,kim,transfer){
  const [mode,change]=useState('standard'),[type,source]=useState('kim')
  const [form,write]=useState({script:'',speed:1,convert:true,title:'',voiceModel:defaultVoice})
  const [voice,choose]=useState(''),[audio,attach]=useState(null),[filter,filterBy]=useState({root:'',query:'',group:'',pins:[]})
+ const submitted=useRef(null)
  const [pending,wait]=useState(false),[error,warn]=useState(''),[preview,setPreview]=useState('')
  const on=tab==='voices'||tab==='edit'&&mode==='narration'
  const [profiles,profileError,loadProfiles]=useList(on?'profiles':null,on?5000:0,version)
@@ -48,15 +49,20 @@ export function useSound(tab,version,kim,transfer){
  const list=voices||[],current=list.find(x=>x.id===preview)
  useEffect(()=>{
   if(!current||!preview||current.status==='running')return
-  if(current.status==='ok'){choose(current.id);source('saved');write(f=>!current.report?.variant&&f.script===current.script?{...f,script:'',title:''}:f)}
-  else warn(current.stage)
+  // Never replace a newer draft or a manually selected take when an older job finishes.
+  if(current.status==='ok'&&submitted.current===form&&tab==='edit'&&type==='kim'&&mode==='narration'){
+   choose(current.id);source('saved');write({...form,script:'',title:''})
+  }else if(current.status!=='ok')warn(current.stage)
   setPreview('')
  },[current?.status,preview])
- async function make(){
+ async function make(standalone){
+  if(pending)return
   wait(true);warn('')
   try{
    if(!form.script.trim())throw Error('Hãy dán kịch bản trước khi tạo giọng.')
    const {id}=await route('voices','POST',form)
+   submitted.current=standalone?null:form
+   if(standalone)write(f=>f===form?{...f,script:'',title:''}:f)
    setPreview(id);refresh()
   }catch(e){warn(e.message)}finally{wait(false)}
  }
@@ -64,13 +70,13 @@ export function useSound(tab,version,kim,transfer){
   const timer=setTimeout(()=>{setPreview('');warn('Chưa tìm thấy bản đọc. Hãy mở Tạo voice để cập nhật.')},10000)
   return()=>clearTimeout(timer)
  }},[preview,!!voices,!!current,pending,voiceError])
- const busy=pending||!!preview||list.some(x=>x.mine&&x.status==='running')
+ const busy=pending
  async function variant(key){
   if(busy)return
   wait(true);warn('')
   try{
    const {id}=await route('voices/'+key+'/variant','POST',{})
-   setPreview(id);refresh()
+   submitted.current=null;setPreview(id);refresh()
   }catch(e){warn(e.message)}finally{wait(false)}
  }
  function useVoice(id){change('narration');choose(id);source('saved');warn('')}
@@ -99,7 +105,7 @@ function Script({s,standalone}){
   <small>{count(form.script.length)}/5.000 ký tự · Kịch bản và bản đọc sẽ được chia sẻ trong nhóm.</small>
   <label className="tempo">Tốc độ đọc <input aria-label="Tốc độ đọc" type="range" min="0.7" max="1.3" step="0.01" value={form.speed} onChange={e=>write({...form,speed:+e.target.value})}/><b>{form.speed}×</b></label>
   <label className="vCheck"><input type="checkbox" checked={form.convert} onChange={e=>write({...form,convert:e.target.checked})}/>Tự đổi số thành chữ</label>
-  <button type="button" className={standalone?'primary':'audioBtn'} onClick={s.make} disabled={busy||!form.voiceModel||!form.script.trim()}>{busy?<RefreshCw className="spinning"/>:<AudioLines/>}{busy?'Đang tạo giọng…':standalone?'Tạo voice '+versionName(form.voiceModel):'Tạo và nghe thử'}</button>
+  <button type="button" className={standalone?'primary':'audioBtn'} onClick={()=>s.make(standalone)} disabled={busy||!form.voiceModel||!form.script.trim()}>{busy?<RefreshCw className="spinning"/>:<AudioLines/>}{busy?'Đang gửi…':standalone?'Tạo voice '+versionName(form.voiceModel):'Tạo và nghe thử'}</button>
   {!standalone&&<small>Hoặc bấm Dựng video MP4 để tự tạo giọng và ghép cảnh ngay.</small>}
   {s.error&&<div className="error" role="alert">{s.error}</div>}
  </section>
@@ -190,7 +196,7 @@ function VoiceRow({v,s,use}){
     <textarea value={note} maxLength={personal?320:600} onChange={e=>write(e.target.value)} placeholder="Góp ý cách phát âm, ngắt nghỉ…"/>
     <div className="soundActions">{[[1,'Đúng ý',ThumbsUp],[-1,'Cần sửa',ThumbsDown]].map(([k,label,Icon])=><button className="audioBtn" key={k} type="button" aria-pressed={v.rating===k} disabled={busy||review} onClick={()=>send('POST',{rating:k,note})}><Icon/>{label}</button>)}</div>
     </>}
-   </details></>:<p className="vStage">{live&&<RefreshCw className="spinning"/>}{v.stage}</p>}
+   </details></>:<p className="vStage">{live&&<RefreshCw className="spinning"/>}{live&&v.position?'Đang chờ · thứ '+v.position:v.stage}</p>}
   {msg&&<small role="status">{msg}</small>}
  </article>
 }
@@ -207,11 +213,13 @@ function Rules({admin}){
  </details>
 }
 export function Voices({s,use,admin}){
+ const active=s.voices.filter(v=>v.mine&&v.status==='running'),queued=active.filter(v=>v.position).length
  return <div className="voicePage">
   <div className="voiceLeft"><div className="audioHero"><AudioLines/><div><h3>{s.kim?'Kim Mỹ và giọng riêng':'Tạo giọng riêng'}</h3><small>Tổng hợp giọng tiếng Việt ngay trên máy chủ.</small></div></div>
    <Script s={s} standalone/>{s.kim&&<Rules admin={admin}/>}</div>
   <div><div className="vLead"><h3>Bản đọc dùng chung</h3><button className="vText" onClick={s.refresh} aria-label="Làm mới bản đọc"><RefreshCw/></button></div>
-   {s.voices.length?s.voices.map(v=><VoiceRow key={v.id} s={s} v={v} use={()=>use(v.id)}/>):<div className="vEmpty"><Mic/>Các bản đọc sẽ xuất hiện ở đây.</div>}
+   {active.length>0&&<div className="vParallel" role="status"><strong>Bản đọc của bạn · {active.length-queued} đang chạy · {queued} đang chờ</strong>Có thể nhập tiếp kịch bản khác.</div>}
+   {s.voices.length?[...s.voices].sort((a,b)=>Number(b.status==='running')-Number(a.status==='running')).map(v=><VoiceRow key={v.id} s={s} v={v} use={()=>use(v.id)}/>):<div className="vEmpty"><Mic/>Các bản đọc sẽ xuất hiện ở đây.</div>}
   </div>
  </div>
 }

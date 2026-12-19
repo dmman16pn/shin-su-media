@@ -1,3 +1,4 @@
+import {WorkPool,keyed} from './parallel.mjs'
 import {randomBytes,randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {mkdir,rm,stat,statfs,mkdtemp,rename} from 'node:fs/promises'
@@ -72,7 +73,8 @@ export async function ingest(root,src,f,signal,download){
  finally{await rm(work,{recursive:true,force:true})}
 }
 export function sourceRoutes(router,{root,active,changed},measured){
- let chain=Promise.resolve(),timer
+ let timer
+ const scans=new WorkPool(),withFile=keyed()
  const scanning=new Map()
  function stop(owner){
   oauth.cancel(owner)
@@ -115,7 +117,7 @@ export function sourceRoutes(router,{root,active,changed},measured){
     await save(false)
     let state='ok'
     try{
-     await ingest(root,src,f,signal,ctx=>command(ctx,['copyto','source:'+f.path,'input','--max-transfer','2G','--cutoff-mode','cautious']))
+     await withFile(f.key,signal,()=>ingest(root,src,f,signal,ctx=>command(ctx,['copyto','source:'+f.path,'input','--max-transfer','2G','--cutoff-mode','cautious'])))
      stats.done++
     }catch(e){
      signal.throwIfAborted()
@@ -143,8 +145,8 @@ export function sourceRoutes(router,{root,active,changed},measured){
  function enqueue(src,retry=false){
   if(!src.enabled||src.removed||scanning.has(src.id)||!linked(root,src.owner))return
   const controller=new AbortController()
-  const task=chain.then(()=>measured('drive-scan',()=>scan(src,controller.signal,retry))).finally(()=>{scanning.delete(src.id);active.delete(task);changed()})
-  scanning.set(src.id,{owner:src.owner,controller,task});active.add(task);chain=task.catch(()=>{})
+  const task=scans.run(src.id,controller.signal,()=>measured('drive-scan',()=>scan(src,controller.signal,retry)),()=>{}).finally(()=>{scanning.delete(src.id);active.delete(task);changed()})
+  scanning.set(src.id,{owner:src.owner,controller,task});active.add(task);task.catch(()=>{})
  }
  async function tick(){
   const list=await rows("SELECT s.* FROM drive_sources s JOIN members m ON m.id=s.owner WHERE m.enabled AND s.enabled AND NOT s.removed AND (s.scan IS NULL OR s.scan<now()-interval '3 minutes') ORDER BY s.scan NULLS FIRST")

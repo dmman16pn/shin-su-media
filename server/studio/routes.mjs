@@ -1,3 +1,4 @@
+import {WorkPool,keyed} from './parallel.mjs'
 import express from 'express'
 import {randomUUID,createHash} from 'node:crypto'
 import {createReadStream,constants} from 'node:fs'
@@ -56,7 +57,8 @@ export function studio(api,{measured,active,app}){
  api.use('/studio',router)
  masterRoutes(router,measured)
  if(app)albumRoutes(app,router,{measured,pathFor,shortcut:features.shortcut})
- let queue=Promise.resolve()
+ const lanes={learn:new WorkPool(),edit:new WorkPool()}
+ const withSample=keyed()
  let revision=randomUUID()
  const changed=()=>{revision=randomUUID()}
  sampleRoutes(router,{root,measured,changed})
@@ -67,8 +69,8 @@ export function studio(api,{measured,active,app}){
  }}):null
  const drive=driveRoutes(router,measured,{root,active,changed})
  if(features.channelProjects)projectRoutes(app,router,measured)
- const cancel=owner=>{drive.cancel(owner);jobs.get(owner)?.controller.abort();voices?.cancel(owner)}
- const cancelAll=()=>{drive.cancelAll();for(const key of jobs.keys())cancel(key);voices?.cancelAll()}
+ const cancel=owner=>{drive.cancel(owner);for(const job of jobs.values())if(job.owner===owner)job.controller.abort();voices?.cancel(owner)}
+ const cancelAll=()=>{drive.cancelAll();for(const job of jobs.values())job.controller.abort();voices?.cancelAll()}
 
  async function recover(){
   await seedMaster()
@@ -117,49 +119,52 @@ export function studio(api,{measured,active,app}){
    signal.throwIfAborted()
    await pool.query('UPDATE studio_jobs SET fingerprint=$2 WHERE id=$1',[key,fingerprint])
    if(learn){
-    const fields='SELECT id,name,owner,fingerprint,sample_key FROM studio_styles'
-    const cached=ctx.repair?await first(fields+' WHERE id=$1',[ctx.repair]):
-     await first(fields+' WHERE fingerprint=$1 ORDER BY created,id LIMIT 1',[fingerprint])
-    if(ctx.repair)matchOriginal(cached,ctx.me,fingerprint)
-    const attach=cached&&!cached.sample_key&&(cached.owner===owner||ctx.me.role==='admin')
-    if(!cached){
-     const dup=await first('SELECT id FROM studio_styles WHERE lower(name)=lower($1)',[title])
-     check(!dup,409,'Tên phong cách đã có trong kho chung. Hãy chọn tên mới.')
-    }
-    const link=sharedLink(url)
-    if(!cached||attach){
-     await stage(ctx,'scan','Đang tạo bản xem trước video mẫu')
-     await measured('sample-check',()=>makeSample(root,ctx))
-     sampleSaved=true
-    }
-    if(cached){
+    ctx.label='Đang kiểm tra mẫu đã học trong kho'
+    await withSample(fingerprint,signal,async()=>{
+     const fields='SELECT id,name,owner,fingerprint,sample_key FROM studio_styles'
+     const cached=ctx.repair?await first(fields+' WHERE id=$1',[ctx.repair]):
+      await first(fields+' WHERE fingerprint=$1 ORDER BY created,id LIMIT 1',[fingerprint])
+     if(ctx.repair)matchOriginal(cached,ctx.me,fingerprint)
+     const attach=cached&&!cached.sample_key&&(cached.owner===owner||ctx.me.role==='admin')
+     if(!cached){
+      const dup=await first('SELECT id FROM studio_styles WHERE lower(name)=lower($1)',[title])
+      check(!dup,409,'Tên phong cách đã có trong kho chung. Hãy chọn tên mới.')
+     }
+     const link=sharedLink(url)
+     if(!cached||attach){
+      await stage(ctx,'scan','Đang tạo bản xem trước video mẫu')
+      await measured('sample-check',()=>makeSample(root,ctx))
+      sampleSaved=true
+     }
+     if(cached){
+      await persist(async c=>{
+       signal.throwIfAborted()
+       if(attach){
+        const updated=await first('UPDATE studio_styles SET sample_key=$2,sample_url=$3 WHERE id=$1 AND fingerprint=$4 AND sample_key IS NULL RETURNING id',[cached.id,key,link,fingerprint],c)
+        check(updated,409,'Đã có người gắn video cho phong cách này.')
+        await audit(c,owner,cached.id,'style-attach',key)
+       }
+       await c.query("UPDATE studio_jobs SET status='ok',finished=now(),stage=$4,style_id=$2,reused=true,proof=$3 WHERE id=$1",
+        [key,cached.id,JSON.stringify({decodedReference:false,reused:true}),attach?'Đã gắn video mẫu, giữ nguyên DNA':'Đã có DNA trong kho chung · không phân tích lại'])
+       await audit(c,owner,key,'studio-reuse',cached.id)
+      })
+      complete=true;return
+     }
+     await stage(ctx,'scan','Đang đo nhịp và đọc hình video mẫu')
+     const scan=await measured('sample-analyze',()=>mediaStep(ctx,'analyze'))
+     await stage(ctx,'ai','Codex đang phân tích 10 nhóm phong cách')
+     const {value,proof}=await measured('sample-learn',()=>learnStyle(ctx,scan))
+     proof.input=synopsis(scan)
+     signal.throwIfAborted()
+     ctx.tracker.enter('save')
+     proof.timing=ctx.tracker.record()
      await persist(async c=>{
-      signal.throwIfAborted()
-      if(attach){
-       const updated=await first('UPDATE studio_styles SET sample_key=$2,sample_url=$3 WHERE id=$1 AND fingerprint=$4 AND sample_key IS NULL RETURNING id',[cached.id,key,link,fingerprint],c)
-       check(updated,409,'Đã có người gắn video cho phong cách này.')
-       await audit(c,owner,cached.id,'style-attach',key)
-      }
-      await c.query("UPDATE studio_jobs SET status='ok',finished=now(),stage=$4,style_id=$2,reused=true,proof=$3 WHERE id=$1",
-       [key,cached.id,JSON.stringify({decodedReference:false,reused:true}),attach?'Đã gắn video mẫu, giữ nguyên DNA':'Đã có DNA trong kho chung · không phân tích lại'])
-      await audit(c,owner,key,'studio-reuse',cached.id)
+      await guardName(c,title)
+      const item=await first('INSERT INTO studio_styles(owner,name,fingerprint,dna,version,evidence,sample_key,sample_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
+        [owner,title,fingerprint,value,VERSION,proof,key,link],c)
+      await c.query("UPDATE studio_jobs SET status='ok',stage='Đã lưu DNA',finished=now(),style_id=$2,proof=$3 WHERE id=$1",[key,item.id,proof])
+      await audit(c,owner,key,'studio-learn',item.id)
      })
-     complete=true;return
-    }
-    await stage(ctx,'scan','Đang đo nhịp và đọc hình video mẫu')
-    const scan=await measured('sample-analyze',()=>mediaStep(ctx,'analyze'))
-    await stage(ctx,'ai','Codex đang phân tích 10 nhóm phong cách')
-    const {value,proof}=await measured('sample-learn',()=>learnStyle(ctx,scan))
-    proof.input=synopsis(scan)
-    signal.throwIfAborted()
-    ctx.tracker.enter('save')
-    proof.timing=ctx.tracker.record()
-    await persist(async c=>{
-     await guardName(c,title)
-     const item=await first('INSERT INTO studio_styles(owner,name,fingerprint,dna,version,evidence,sample_key,sample_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
-       [owner,title,fingerprint,value,VERSION,proof,key,link],c)
-     await c.query("UPDATE studio_jobs SET status='ok',stage='Đã lưu DNA',finished=now(),style_id=$2,proof=$3 WHERE id=$1",[key,item.id,proof])
-     await audit(c,owner,key,'studio-learn',item.id)
     })
    }else{
     const ref=ctx.reference
@@ -226,7 +231,7 @@ export function studio(api,{measured,active,app}){
   }
  }
  function runningInfo(ctx,viewer){
-  const progress=currentProgress(ctx,jobs.values())
+  const progress=currentProgress(ctx,lanes[ctx.kind])
   if(ctx.proof){
    progress.commands=ctx.proof.commands
    progress.views=Object.values(ctx.proof.views).reduce((n,item)=>n+item.views,0)
@@ -236,7 +241,7 @@ export function studio(api,{measured,active,app}){
   return {id:ctx.key,status:'running',stage:progress.label||ctx.label||'Chờ xử lý',progress}
  }
  // One lightweight poll keeps every active render up to date, including the queue.
- const byKey=key=>[...jobs.values()].find(job=>job.key===key)
+ const byKey=key=>jobs.get(key)
  router.get('/sync',(req,res)=>{
   res.json({revision,running:[...jobs.values()].map(ctx=>runningInfo(ctx,req.me.id))})
  })
@@ -261,7 +266,7 @@ export function studio(api,{measured,active,app}){
   catch(e){check(e.code!=='23505',409,'Tên phong cách này đã được dùng.');throw e}
   res.json({ok:true})
  })
- // One ordered, bounded upload per user and role (sample or source). No browser filename reaches disk.
+ // Distinct tokens even across tabs of the same account. Only expire idle uploads.
  router.post('/uploads',async(req,res)=>{
   const owner=req.me.id,from=req.body?.result===undefined?null:id(req.body.result)
   const movie=from&&await first('SELECT j.result_bytes,j.qa FROM studio_jobs j WHERE '+availableMovie,[from])
@@ -271,12 +276,11 @@ export function studio(api,{measured,active,app}){
   const size=movie?Number(movie.result_bytes):req.body?.size
   const slot=req.body?.sample===true?'sample':'source'
   check(Number.isSafeInteger(size)&&size>0&&size<=LIMIT,413,'Mỗi video tối đa 2 GB.')
-  check(!jobs.has(owner)&&![...uploads.values()].some(s=>s.owner===owner&&s.busy),409,'Tài khoản đang xử lý một video.')
   await capacity()
   for(const [uid,s] of uploads){
-   if(!s.busy&&((s.owner===owner&&s.slot===slot)||Date.now()-s.updated>3600000)){uploads.delete(uid);await trash(s.dir)}
+   if(!s.busy&&Date.now()-s.updated>3600000){uploads.delete(uid);await trash(s.dir)}
   }
-  check(uploads.size<12,429,'Đang có nhiều lượt tải lên. Vui lòng thử lại sau.')
+  check(uploads.size<24&&[...uploads.values()].filter(s=>s.owner===owner).length<12,429,'Đang có nhiều lượt tải lên. Vui lòng thử lại sau.')
   const key=randomUUID(),dir=join(scratch,key)
   const item={key,dir,owner,slot,size,written:0,busy:true,updated:Date.now()}
   uploads.set(key,item)
@@ -363,12 +367,8 @@ export function studio(api,{measured,active,app}){
   check(Buffer.byteLength(brief)<=65536,400,'Master prompt tối đa 64 KB.')
   const protect=!learn&&body.protect===true,beauty=learn?null:protect?0:(body.beauty??4)
   check(learn||[0,3,4,5].includes(beauty),400,'Chọn lại mức làm đẹp.')
-  const [use,history]=await Promise.all([
-   first("SELECT count(*)::int AS total FROM studio_jobs WHERE owner=$1 AND created>now()-interval '1 hour'",[owner]),
-   rows("SELECT id,proof->'timing' AS timing FROM studio_jobs WHERE kind=$1 AND status='ok' AND NOT removed AND NOT reused AND proof->>'master'=$2 AND proof#>>'{timing,enabled}'='true' ORDER BY finished DESC LIMIT 40",[kind,String(learn?VERSION:EDITOR_VERSION)])
-  ])
-  check(use.total<(req.me.role==='admin'?80:24),429,'Đã đạt số tác vụ video mỗi giờ.')
-  check(!jobs.has(owner)&&jobs.size<5,409,'Đang bận xử lý video. Hãy đợi hoặc dừng tác vụ trước.')
+  const history=await rows("SELECT id,proof->'timing' AS timing FROM studio_jobs WHERE kind=$1 AND status='ok' AND NOT removed AND NOT reused AND proof->>'master'=$2 AND proof#>>'{timing,enabled}'='true' ORDER BY finished DESC LIMIT 40",[kind,String(learn?VERSION:EDITOR_VERSION)])
+  check(jobs.size<24&&[...jobs.values()].filter(j=>j.owner===owner).length<12,429,'Tối đa 12 lượt video mỗi tài khoản và 24 lượt toàn máy. Hãy chờ một lượt hoàn tất.')
   const item=body.upload?ownUpload(owner,body.upload):null
   const sample=reference&&body.reference.upload?ownUpload(owner,body.reference.upload):null
   check(!sample||sample!==item,400,'Hãy chọn hai video khác nhau.')
@@ -379,30 +379,33 @@ export function studio(api,{measured,active,app}){
   ctx.track=track
   if(track?.params)ctx.tracker.budget.fetch=20+track.params.script.length*.2
   if(reference)ctx.tracker.budget.reference=reference.url?25:1
-  jobs.set(owner,ctx)
+  jobs.set(key,ctx)
   if(item)uploads.delete(item.key)
   if(sample)uploads.delete(sample.key)
   try{
    if(reference&&!sample)await mkdir(reference.dir,{mode:0o700})
    if(!item)await mkdir(dir,{mode:0o700})
    await persist(async c=>{
+    const member=await first('SELECT id FROM members WHERE id=$1 AND enabled FOR UPDATE',[owner],c)
+    check(member,403,'Tài khoản đã bị khóa.')
+    const recent=await first("SELECT count(*)::int AS total FROM studio_jobs WHERE owner=$1 AND created>now()-interval '1 hour'",[owner],c)
+    check(recent.total<(req.me.role==='admin'?80:24),429,'Đã đạt số tác vụ video mỗi giờ.')
     if(!learn&&!brief)ctx.preset=await activeMaster(c)
     const proof=ctx.preset?{prompt:'default',promptVersion:ctx.preset.version}:null
     const source=track?{...(proof||{prompt:'personal'}),track:{mode:track.mode,voice:track.voice,filter:track.filter}}:proof
     await c.query("INSERT INTO studio_jobs(id,owner,kind,style_id,title,note,beauty,protect,stage,proof) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Chờ xử lý',$9)",
      [key,owner,kind,style?.id||null,title,note,beauty,protect,source])
    })
-  }catch(e){jobs.delete(owner);await trash(dir);if(reference)await trash(reference.dir);throw e}
+  }catch(e){jobs.delete(key);await trash(dir);if(reference)await trash(reference.dir);throw e}
   changed()
-  // Cancel a queued item immediately. Later items still await the job in front.
-  const previous=queue
-  const cancelled=new Promise(resolve=>{
-   if(ctx.signal.aborted)resolve()
-   else ctx.signal.addEventListener('abort',()=>resolve(),{once:true})
-  })
-  const work=Promise.race([previous,cancelled]).then(()=>execute(ctx)).catch(e=>console.error('studio-finish',key,e.code||e.name))
-    .finally(()=>{jobs.delete(owner);active.delete(work);changed()})
-  queue=Promise.all([previous,work]).then(()=>{})
+  // Even a queued cancellation must record the stop and release its own uploads.
+  const run=()=>{
+   const running=lanes[kind].running
+   if(!ctx.signal.aborted)for(const item of running)item.tracker.observeLoad(running.size)
+   return execute(ctx)
+  }
+  const work=lanes[kind].run(ctx,ctx.signal,run,run).catch(e=>console.error('studio-finish',key,e.code||e.name))
+    .finally(()=>{jobs.delete(key);active.delete(work);changed()})
   active.add(work)
   res.status(202).json({id:key})
  })

@@ -32,7 +32,7 @@ export function UploadMeter({value}){
 }
 function detail(p){
  if(p.scenes)return p.total?'Đã nhận '+p.done+' / '+p.total+' cảnh từ Drive.':'Đang chọn hình theo lời thoại.'
- if(p.ahead)return 'Có '+p.ahead+' lượt phía trước, đã tính cả thời gian chờ.'
+ if(p.position)return 'Tự động bắt đầu khi có chỗ. Thời gian dự kiến đã tính cả lúc chờ.'
  if(p.phase==='reference')return 'Đang chuẩn bị bản mẫu gốc cho AI.'
  if(p.phase==='ai'&&p.commands!=null)return 'AI đã xem '+p.views+' đoạn và thực hiện '+p.commands+' thao tác. '+(p.slow?'Bước này lâu hơn dự kiến. Thời gian còn lại có thể thay đổi.':'Tiến độ là ước tính.')
  if(p.slow)return 'Bước này lâu hơn dự kiến. Thời gian còn lại có thể thay đổi.'
@@ -60,6 +60,7 @@ export function Progress({job:j,action}){
   {success&&j.timing_enabled!=null&&<details className="timeLearn">
    <summary>Thời gian xử lý</summary>
    <small>Ước tính ban đầu {duration(j.predicted)} · Thực tế {duration(j.actual)} (chưa tính lúc chờ).</small>
+   {j.parallel!=null&&<small>{j.parallel>1?'Chạy cùng '+(j.parallel-1)+' lượt cùng loại':'Chạy riêng trong nhóm này'} · Chờ {duration(j.queued_seconds||0)}</small>}
    <small>{j.timing_samples?'Đã tham khảo '+j.timing_samples+' lượt tương tự.':'Ước tính ban đầu dựa vào thông số video.'}</small>
    {j.canManage&&<label><input type="checkbox" checked={j.timing_enabled} onChange={e=>action('/jobs/'+j.id+'/timing','PATCH',{enabled:e.target.checked})}/>Dùng số đo này để ước tính cho cả nhóm</label>}
   </details>}

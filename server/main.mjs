@@ -15,13 +15,13 @@ import {checkBuild,checkSource} from '../scripts/check-brand.mjs'
 checkSource()
 checkBuild()
 process.umask(0o077)
-const app=express(), api=express.Router(), jobs=new Map(), counts=new Map()
+const app=express(), api=express.Router(), jobs=new Set(), counts=new Map()
 const publicPath=fileURLToPath(new URL('../dist/',import.meta.url))
 const port=installation?.port??4510
 const local='127.0.0.1:'+port, domain=installation?null:'media.shinsulab.com'
 const hostOK=req=>req.headers.host===local||!!domain&&req.headers.host===domain
 const active=new Set()
-const stop=owner=>cancel(jobs.get(owner))
+const stop=owner=>{for(const job of jobs)if(job.owner===owner)cancel(job)}
 const messages={measure:'lưu kết quả',learn:'lưu bài học','video-check':'kiểm tra bản xuất video','album-measure':'ghi nhận lượt lưu vào Ảnh','album-learn':'ghi nhớ cách lưu vào Ảnh'}
 messages['master-read']='đọc Master prompt mặc định và các đánh giá'
 messages['master-save']='lưu Master prompt mặc định'
@@ -122,7 +122,7 @@ async function getThread(owner,thread,c=pool){
 api.get('/threads/:id',async(req,res)=>{
  const thread=await getThread(req.me.id,req.params.id)
  const turns=await rows("SELECT t.*,coalesce((SELECT json_agg(json_build_object('id',m.id,'filename',m.filename,'uploaded',m.uploaded) ORDER BY m.filename) FROM media m WHERE m.turn=t.id),'[]') files FROM turns t WHERE t.thread=$1 ORDER BY started",[thread.id])
- res.json({...thread,turns,progress:jobs.get(req.me.id)?.thread===thread.id?jobs.get(req.me.id).progress:null})
+ res.json({...thread,turns,progress:[...jobs].find(j=>j.owner===req.me.id&&j.thread===thread.id)?.progress??null})
 })
 api.get('/files/:id',async(req,res)=>{
  const f=await first('SELECT filename,content FROM media m JOIN turns r ON m.turn=r.id JOIN threads t ON t.id=r.thread WHERE m.id=$1 AND t.owner=$2',[id(req.params.id),req.me.id])
@@ -163,6 +163,7 @@ async function start(req,params){
   const usage=await first("SELECT count(*)::int total FROM turns r JOIN threads t ON t.id=r.thread WHERE owner=$1 AND started>now()-interval '1 hour'",[owner],c)
   check(usage.total<(user.role==='admin'?150:40),429,'Đã đạt số lượt mỗi giờ. Hãy thử lại sau.')
   const thread=existing?await getThread(owner,existing,c):await first('INSERT INTO threads(owner,title,readonly) VALUES($1,$2,$3) RETURNING id,readonly',[owner,[...prompt.replace(/\s+/g,' ')].slice(0,90).join(''),req.body.readonly==='true'],c)
+  if(existing)check(!await first("SELECT id FROM turns WHERE thread=$1 AND status='running'",[thread.id],c),409,'Cuộc trò chuyện này đang xử lý. Hãy mở cuộc trò chuyện mới.')
   const history=await rows("SELECT prompt,reply FROM turns WHERE thread=$1 AND status='ok' ORDER BY started",[thread.id],c)
   const applied=(await book(owner,c)).filter(l=>l.enabled&&!l.shared&&!l.local_rule&&!l.quota_rule&&!l.album_key&&!l.style_id&&!l.sample_hash)
   const contextMap=new Map()
@@ -181,10 +182,9 @@ async function start(req,params){
 }
 api.post('/turns',async(req,res)=>{
  const owner=req.me.id
- check(!jobs.has(owner),409,'Sếp đang có một tác vụ chạy. Hãy đợi hoặc dừng tác vụ đó.')
  check(jobs.size<4,429,'Đang có nhiều tác vụ. Vui lòng thử lại sau.')
- const job={progress:'Codex đang xử lý…'}
- jobs.set(owner,job)
+ const job={owner,progress:'Codex đang xử lý…'}
+ jobs.add(job)
  let accepted=false
  try{
   await new Promise((ok,err)=>multipart(req,res,e=>e?err(e):ok()))
@@ -195,14 +195,15 @@ api.post('/turns',async(req,res)=>{
   const model=await selectSettings(req.body,saved)
   const task=await measured('measure',()=>start(req,{prompt,files,model}))
   job.turn=task.turn;job.thread=task.thread
-  const work=finish(job,task.args).catch(e=>safeLog('run',e)).finally(()=>{jobs.delete(owner);active.delete(work)})
+  const work=finish(job,task.args).catch(e=>safeLog('run',e)).finally(()=>{jobs.delete(job);active.delete(work)})
   active.add(work);accepted=true
   res.status(202).json({thread:job.thread,turn:job.turn})
- }finally{if(!accepted)jobs.delete(owner)}
+ }finally{if(!accepted)jobs.delete(job)}
 })
 api.post('/turns/:id/stop',(req,res)=>{
- const job=jobs.get(req.me.id)
- check(job?.turn===id(req.params.id),404,'Tác vụ đã kết thúc.')
+ const turn=id(req.params.id)
+ const job=[...jobs].find(j=>j.owner===req.me.id&&j.turn===turn)
+ check(job,404,'Tác vụ đã kết thúc.')
  cancel(job);res.json({ok:true})
 })
 api.post('/turns/:id/feedback',async(req,res)=>{

@@ -209,7 +209,9 @@ export function Studio({close,admin=false,usage}){
  if(features?.drive)tabs.push(['drive','Drive',Cloud])
  tabs.push(['results','Thành phẩm',FolderOpen])
  const movies=jobs.filter(j=>j.kind==='edit'&&j.status==='ok')
- const running=jobs.some(j=>j.status==='running'),active=jobs.find(j=>j.mine&&j.status==='running')
+ const running=jobs.some(j=>j.status==='running'),active=jobs.filter(j=>j.mine&&j.status==='running')
+ const queued=active.filter(j=>j.progress?.position).length
+ const summary=(active.length-queued)+' đang chạy · '+queued+' đang chờ'
  const selected=styles.find(s=>s.id===chosen)||styles[0]
  const epoch=useRef(0)
  const refresh=async()=>{
@@ -276,7 +278,7 @@ export function Studio({close,admin=false,usage}){
  const direct=!learn&&!themed&&(fresh||!selected)
  async function submit(e){
   e.preventDefault()
-  if(lock.current||reading||active)return
+  if(lock.current||reading)return
   if(themed&&!selected){warn('Cần chọn DNA đã lưu để dựng từ kho cảnh.');return}
   const skip=narration&&s.type!=='voice'
   const video=learn?file:narration?{mode:'file',file:s.audio}:source
@@ -342,7 +344,7 @@ export function Studio({close,admin=false,usage}){
    <div className="videoInner">
     {error&&<div className="error" role="alert">{error}<button onClick={()=>{warn('');refresh().catch(e=>warn(e.message))}}><RefreshCw/></button></div>}
     {!data&&!error&&<p>Đang mở kho phong cách…</p>}
-    {active&&tab!=='results'&&<button className="vBanner" onClick={()=>open('results')}><RefreshCw className="spinning"/><ProgressSummary job={active}/><ArrowRight/></button>}
+    {active.length>0&&tab!=='results'&&<button className="vBanner" onClick={()=>open('results')}><RefreshCw className="spinning"/>{active.length===1?<ProgressSummary job={active[0]}/>:<span>Lượt của bạn · {summary}</span>}<ArrowRight/></button>}
     {features?.voices&&tab==='voices'&&<Voices s={s} admin={admin} use={key=>{switchMode('narration');s.useVoice(key);open('edit')}}/>}
     {features?.drive&&tab==='drive'&&<Drive s={s} use={()=>{switchMode(s.mode==='original'?'original':'narration');open('edit')}}/>}
     {data&&learn&&!addingNow&&<>
@@ -409,15 +411,20 @@ export function Studio({close,admin=false,usage}){
         </details>
        </div>}
        {busy&&progress&&<UploadMeter value={progress}/>}
-       <button className="primary vSubmit" disabled={busy||reading||!!active||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:repair?<><Check/>Gắn lại mẫu</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
+       <button className="primary vSubmit" disabled={busy||reading||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:repair?<><Check/>Gắn lại mẫu</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
       </div>
      </fieldset>
      {busy&&<button className="vText" type="button" onClick={()=>cancel.current?.abort()}>Hủy tải lên</button>}
     </form>}
     {data&&tab==='results'&&<>
+     {active.length>0&&<div className="vParallel">
+      <strong aria-live="polite">Lượt của bạn · {summary}</strong>
+      <button className="vText" onClick={()=>{create(true);open('library')}}><Plus/>Học thêm mẫu</button>
+      <button className="vText" onClick={()=>open('edit')}><Plus/>Dựng thêm video</button>
+     </div>}
      {features?.channelProjects&&<ChannelProjects/>}
      {!jobs.length&&<div className="vEmpty"><Film/><h3>Chưa có lượt xử lý</h3><p>Video đã dựng và lịch sử học mẫu sẽ hiện ở đây.</p></div>}
-     {jobs.length>0&&<Shelf items={jobs} styles={styles}>{list=>list.map(j=><Result key={j.id} job={j} style={styles.find(s=>s.id===j.style_id)} action={action} use={choose} album={album} retry={retry}/>)}</Shelf>}
+     {jobs.length>0&&<Shelf items={[...jobs].sort((a,b)=>Number(b.status==='running')-Number(a.status==='running'))} styles={styles}>{list=>list.map(j=><Result key={j.id} job={j} style={styles.find(s=>s.id===j.style_id)} action={action} use={choose} album={album} retry={retry}/>)}</Shelf>}
     </>}
    </div>
   </div>

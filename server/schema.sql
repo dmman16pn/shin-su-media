@@ -72,7 +72,8 @@ CREATE TABLE IF NOT EXISTS studio_jobs (
  removed boolean NOT NULL DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS studio_jobs_owner ON studio_jobs(owner,created DESC);
-CREATE UNIQUE INDEX IF NOT EXISTS studio_active ON studio_jobs(owner) WHERE status='running';
+CREATE INDEX IF NOT EXISTS studio_active_by_owner ON studio_jobs(owner) WHERE status='running';
+DROP INDEX IF EXISTS studio_active;
 ALTER TABLE lessons ALTER COLUMN source DROP NOT NULL;
 ALTER TABLE lessons ADD COLUMN IF NOT EXISTS video_source uuid REFERENCES studio_jobs ON DELETE CASCADE;
 ALTER TABLE lessons ADD COLUMN IF NOT EXISTS style_id uuid REFERENCES studio_styles ON DELETE CASCADE;
@@ -105,7 +106,8 @@ CREATE TABLE IF NOT EXISTS studio_voices(
  status text NOT NULL DEFAULT 'running',stage text NOT NULL DEFAULT 'Đang chờ tạo giọng',
  report jsonb,removed boolean NOT NULL DEFAULT false
 );
-CREATE UNIQUE INDEX IF NOT EXISTS studio_one_voice ON studio_voices(owner) WHERE status='running';
+CREATE INDEX IF NOT EXISTS studio_one_voice_by_owner ON studio_voices(owner) WHERE status='running';
+DROP INDEX IF EXISTS studio_one_voice;
 CREATE TABLE IF NOT EXISTS studio_voice_reviews(
  voice uuid REFERENCES studio_voices ON DELETE CASCADE, author uuid REFERENCES members ON DELETE CASCADE,
  rating int NOT NULL CHECK(rating IN(-1,1)), feedback text NOT NULL,receipt text NOT NULL,updated timestamptz NOT NULL DEFAULT now(),
@@ -121,7 +123,8 @@ CREATE TABLE IF NOT EXISTS voice_profiles(
  name text NOT NULL, created timestamptz NOT NULL DEFAULT now(), state text NOT NULL DEFAULT 'running',
  info jsonb NOT NULL DEFAULT '{}', UNIQUE(owner,name)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS encoding_voice ON voice_profiles(owner) WHERE state='running';
+CREATE INDEX IF NOT EXISTS encoding_voice_by_owner ON voice_profiles(owner) WHERE state='running';
+DROP INDEX IF EXISTS encoding_voice;
 
 -- OAuth grants are stored outside the web root. One independent link per account.
 CREATE TABLE IF NOT EXISTS drive_sources(

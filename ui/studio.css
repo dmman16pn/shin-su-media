@@ -261,3 +261,8 @@ dialog.studio{width:min(940px,95vw);max-height:94dvh;overscroll-behavior:contain
  .shelfBar .vSwitch button{min-height:42px}
  .vForm .pickSource button{min-height:44px}
 }
+
+.vParallel{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;background:#eaf5ff;color:#164aa9;padding:10px 14px;border-radius:14px;margin-bottom:14px;font-size:15px}
+.vParallel strong{margin-right:auto}
+.vParallel .vText{margin:0}
+@media(max-width:600px){.vParallel strong{width:100%}.vParallel .vText{font-size:14px}}
