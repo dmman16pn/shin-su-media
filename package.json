@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build ui --outDir ../dist --emptyOutDir",
+    "check:brand": "node scripts/check-brand.mjs",
+    "build": "node scripts/check-brand.mjs && vite build ui --outDir ../dist --emptyOutDir && node scripts/check-brand.mjs --seal",
     "start": "bash scripts/local.sh start",
     "test": "node --test tests/*.test.mjs",
     "setup": "bash scripts/local.sh setup",

@@ -1,3 +1,4 @@
+import {APP_NAME} from '../shared/brand.mjs'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Send,Square,ArrowUp,BookOpen,Folder,Paperclip,Menu,UsersRound,Search,MessageSquare,Plus,Settings as Gear,ChevronLeft,ChevronRight,X,Copy,Download,ThumbsUp,ThumbsDown,SquarePen,Check,FileText,LockKeyhole,ArrowDown,LogOut} from 'lucide-react'
@@ -247,7 +248,7 @@ function Workspace({me,out}){
     <textarea ref={input} aria-label="Nhập yêu cầu cho Codex" placeholder="Nhập yêu cầu cho Codex..." rows={2} value={draft} maxLength={16000} disabled={sending} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();if(!e.repeat)submit()}}}/>
     <div className="tools"><input hidden type="file" accept={fileAccept} multiple ref={picker} onChange={addFiles}/>
      <button className="attach icon" aria-label="Đính kèm tệp" title="Chọn ảnh hoặc văn bản" disabled={sending} onClick={()=>picker.current?.click()}><Paperclip/></button>
-     <span className="divider"/><button className="folder" aria-label="Tệp của cuộc trò chuyện" title="Tệp của cuộc trò chuyện" onClick={()=>panelFor('files')}>{(chat?.readonly??readonly)?<LockKeyhole/>:<Folder/>}<span>{(chat?.readonly??readonly)?'Chỉ đọc':chat?'Tệp của tôi ('+allFiles.length+')':'Shin Su Media'}</span><ChevronRight/></button>
+     <span className="divider"/><button className="folder" aria-label="Tệp của cuộc trò chuyện" title="Tệp của cuộc trò chuyện" onClick={()=>panelFor('files')}>{(chat?.readonly??readonly)?<LockKeyhole/>:<Folder/>}<span>{(chat?.readonly??readonly)?'Chỉ đọc':chat?'Tệp của tôi ('+allFiles.length+')':APP_NAME}</span><ChevronRight/></button>
      <ModelButton state={model} disabled={sending} open={()=>{model.refresh();panelFor('models')}}/>
      <button className="send primary"  aria-label={running?'Dừng Codex':'Gửi lệnh'} disabled={sending||(!running&&model.saving)} onClick={()=>running?api('/turns/'+chat.turns.at(-1).id+'/stop','POST',{}).catch(problem):submit()}>{running?<Square fill="white"/>:sending?<span className="loader"/>:<ArrowUp strokeWidth={2.6}/>}</button>
     </div>

@@ -2,6 +2,12 @@
 
 Chat với Codex, học phong cách từ video mẫu và dựng MP4 ngay trên máy Mac của bạn. Muốn dựng nhiều video cùng kiểu, hãy lưu **DNA phong cách** một lần rồi chọn lại ở những lượt sau.
 
+## Tên ứng dụng đã khóa
+
+Tên hiển thị cố định là **Shin Su Media** trên web và khi cài lên màn hình chính. Áp dụng cho cả quản trị viên. AI và người đóng góp không được đổi tên ứng dụng hay bỏ kiểm tra tên. Tên tệp, giọng đọc, phong cách và dự án vẫn do người dùng đặt.
+
+Kiểm tra mã nguồn bằng `npm run check:brand`. Lệnh `npm run build` kiểm tra trước và sau khi dựng. Máy chủ từ chối khởi động bản sai tên hoặc tệp giao diện đã bị sửa sau khi dựng. Khi cập nhật thủ công, hãy dựng lại giao diện trước khi mở máy chủ.
+
 ## Cài bằng một câu lệnh trong Codex
 
 Mở Codex có quyền làm việc trên máy Mac, dán đoạn sau và cho phép cài các thành phần còn thiếu khi được hỏi.

@@ -5,6 +5,7 @@ import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 
 const advice={
+ brand:'Tên ứng dụng đã khóa. Khôi phục tên Shin Su Media trong mã nguồn, chạy npm run check:brand rồi npm run build. Giữ nguyên dữ liệu.',
  codex:'Kiểm tra phiên Codex bằng codex login status. Dùng đúng tài khoản macOS đã đăng nhập, rồi chạy doctor.',
  packages:'Kiểm tra Node, npm và kết nối tới npm registry trước khi cài lại thư viện theo package-lock.json.',
  database:'Kiểm tra đường dẫn SSM_PG_BIN, quyền thư mục riêng và PostgreSQL 16. Giữ nguyên dữ liệu khi sửa lỗi.',

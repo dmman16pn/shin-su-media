@@ -1,3 +1,4 @@
+import {APP_NAME} from '../shared/brand.mjs'
 import React,{useEffect,useState} from 'react'
 import {Mic,Cloud,Trash2,Check,RefreshCw,Plus} from 'lucide-react'
 import {api} from './accounts'
@@ -91,7 +92,7 @@ export function Connection({drive,refresh}){
  return <section className="connection">
   <div className="connectionTitle"><b><Cloud/>{drive.linked?'Đã liên kết Drive':pending?'Chờ Google xác nhận':'Google Drive của tôi'}</b>
    <button type="button" className="audioBtn" disabled={busy} onClick={change}>{drive.linked?'Ngắt liên kết':pending?'Hủy liên kết':'Liên kết Drive'}</button></div>
-  <small>{drive.linked?'Thêm thư mục để tự quét. Cảnh cắt từ các thư mục bạn thêm sẽ vào kho chung.': 'Trên máy Mac chạy Shin Su Media, đăng nhập Google và cấp quyền chỉ đọc cho rclone. Tài khoản khác không dùng được kết nối này.'}</small>
+  <small>{drive.linked?'Thêm thư mục để tự quét. Cảnh cắt từ các thư mục bạn thêm sẽ vào kho chung.': 'Trên máy Mac chạy '+APP_NAME+', đăng nhập Google và cấp quyền chỉ đọc cho rclone. Tài khoản khác không dùng được kết nối này.'}</small>
   {pending&&url&&<a href={url} target="_blank" rel="noreferrer">Mở trang cấp quyền trên máy chủ</a>}
   {(error||drive.linkFailed)&&<small role="alert">{error||'Chưa liên kết xong. Kiểm tra máy chủ và thử lại.'}</small>}
  </section>

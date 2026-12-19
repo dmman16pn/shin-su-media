@@ -1,3 +1,4 @@
+import {APP_NAME} from '../shared/brand.mjs'
 import React,{useState,useEffect,useRef} from 'react'
 import {Phone,LockKeyhole,Eye,EyeOff,ArrowRight,UserRound,UserPlus,Plus,KeyRound,Lock,LockOpen,ShieldCheck,Check,LogOut,X,ArrowLeft,Search,UserRoundCheck} from 'lucide-react'
 export async function api(path,method='GET',body,silent=false){
@@ -14,7 +15,7 @@ export async function api(path,method='GET',body,silent=false){
  return data
 }
 export const time=iso=>iso?new Date(iso).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'Chưa đăng nhập'
-export function Brand(){return <div className="brand"><img src="/logo.svg" alt=""/>Shin Su Media</div>}
+export function Brand(){return <div className="brand"><img src="/logo.svg" alt=""/>{APP_NAME}</div>}
 export function Modal({title,close,children,wide=false}){
  const ref=useRef(null)
  useEffect(()=>{const d=ref.current;d.showModal();return ()=>d.close()},[])
@@ -43,7 +44,7 @@ export function Login({onLogin,notice,setupToken}){
   <div className="loginScene"><Brand/><div className="hello"><h1>{setup?<>Xin <span>chào!</span></>:<>Chào mừng <span>trở lại!</span></>}</h1><p>Cùng Codex biến ý tưởng thành hiện thực.</p></div></div>
   <div className="loginPane"><form className="loginCard" onSubmit={submit}>
    <div className="loginTitle"><span className="loginBadge"><ShieldCheck/></span><h1>{setup?'Thiết lập ban đầu':'Đăng nhập'}</h1></div>
-   <p className="lead">{setup?'Tạo quản trị viên cho máy này.':'Dùng tài khoản Shin Su Media của bạn.'}</p>
+   <p className="lead">{setup?'Tạo quản trị viên cho máy này.':'Dùng tài khoản '+APP_NAME+' của bạn.'}</p>
    {setup&&<label className="field">Họ và tên<span className="box"><UserRound/><input name="name" placeholder="Nhập tên của bạn" maxLength={60} autoComplete="name" required/></span></label>}
    <Tel login/><Password fresh={setup}/>
    {setup&&<Password fresh field="confirm" label="Nhập lại mật khẩu"/>}

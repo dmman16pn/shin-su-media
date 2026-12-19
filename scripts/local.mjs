@@ -6,6 +6,7 @@ import {homedir} from 'node:os'
 import {createServer} from 'node:net'
 import {setTimeout as wait} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
+import {checkSource,checkBuild} from './check-brand.mjs'
 import {startRun} from './local-log.mjs'
 import {cli,cliEnv} from '../server/codex-bin.mjs'
 
@@ -152,6 +153,8 @@ async function main(){
    }
    console.log('Đã ở bản mới nhất.')
   }
+  result.check('brand')
+  checkSource()
   if(pid)requireOK(port===saved.port,'Dừng bản đang chạy bằng stop trước khi đổi cổng.')
   if(!pid&&['start','setup','update'].includes(action)){
    result.check('port')
@@ -169,6 +172,8 @@ async function main(){
   db=await import('../server/db.mjs')
   if(!pid)await db.schema()
   await result.load(db)
+  result.check('brand')
+  checkBuild()
   if(action==='video'){
    result.check('video')
    run('bash',['scripts/setup-video.sh'])

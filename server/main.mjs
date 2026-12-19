@@ -10,6 +10,10 @@ import {accounts} from './accounts.mjs'
 import {invoke,template,upload,cancel} from './engine.mjs'
 import {studio} from './studio/routes.mjs'
 
+import {checkBuild,checkSource} from '../scripts/check-brand.mjs'
+
+checkSource()
+checkBuild()
 process.umask(0o077)
 const app=express(), api=express.Router(), jobs=new Map(), counts=new Map()
 const publicPath=fileURLToPath(new URL('../dist/',import.meta.url))
