@@ -18,14 +18,15 @@ export function baseline(kind,remote,media={}){
  return {fetch:remote?25:0,hash:.5,scan:1+d*(.08+.025*mp),speech:audio?2+d*.18:0,
   ai:76+1.65*Math.min(60,d)+.24*d,render:0,mix:0,verify:0,save:.2}
 }
-function calibrate(base,history){
+function calibrate(base,history,provider){
  const adjusted={...base},applied=new Set()
- for(const phase of ['scan','speech','ai','render','mix','verify']){
+ for(const phase of ['fetch','scan','speech','ai','render','mix','verify']){
   if(!base[phase])continue
   // Normalize each phase by workload. Skip unrelated sizes and use the median to damp outliers.
   const factors=[]
   for(const {id,timing:t} of history){
    if(t?.version!==1||!t.enabled)continue
+   if(phase==='fetch'&&(!provider||t.provider!==provider))continue
    const unit=t.base?.[phase],actual=t.seconds?.[phase]
    if(!Number.isFinite(actual)||!(actual>0&&unit>0&&base[phase]/unit>=.3&&base[phase]/unit<=3.33))continue
    factors.push(clamp(actual/unit,.2,5));applied.add(id)
@@ -43,10 +44,15 @@ export class JobProgress{
   this.created=this.since=clock();this.phase='queue';this.seconds={};this.percent=0
   this.setMedia()
  }
+ setTikTok(){
+  // Estimate the public download step only from successful TikTok transfers.
+  this.provider='tiktok'
+  this.setMedia()
+ }
  setMedia(media){
   this.base=baseline(this.kind,this.remote,media)
   if(this.seconds.reference>0)this.base.reference=this.seconds.reference
-  const {budget,used}=calibrate(this.base,this.history)
+  const {budget,used}=calibrate(this.base,this.history,this.provider)
   this.budget=budget;this.used=used
  }
  enter(phase){
@@ -100,7 +106,7 @@ export class JobProgress{
    samples:this.used.length,rateBased,done:this.work?.done,total:this.work?.total}
  }
  record(){
-  return {version:1,enabled:true,seconds:{...this.seconds,[this.phase]:round(this.clock()-this.since)},
+  return {version:1,enabled:true,provider:this.provider,seconds:{...this.seconds,[this.phase]:round(this.clock()-this.since)},
    base:this.base,sources:this.used,predicted:Math.round(sum(Object.values(this.budget))),actual:round(this.clock()-this.created-(this.seconds.queue||0))}
  }
 }

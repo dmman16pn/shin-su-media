@@ -6,6 +6,7 @@ import {pipeline} from 'node:stream/promises'
 import {join} from 'node:path'
 import ipaddr from 'ipaddr.js'
 import {check} from '../db.mjs'
+import {extractTikTok,playbackHeaders} from './tiktok.mjs'
 import {processTool,workerEnv} from './planner.mjs'
 
 export const LIMIT=2*1024*1024*1024
@@ -47,12 +48,12 @@ export function platform(u){
  }
  return null
 }
-async function request(u,signal){
- // Resolve once per hop and pin TLS to a vetted IPv4. No implicit redirects or cookies.
+async function request(u,signal,session){
+ // Resolve once per hop and pin TLS to a vetted IPv4. Redirects and anonymous playback headers are checked per hop.
  const ips=await lookup(u.hostname,{family:4,all:true})
  check(ips.length&&ips.every(i=>publicV4(i.address)),400,invalid)
  return new Promise((resolve,reject)=>{
-  const req=get(u,{signal,agent:false,family:4,autoSelectFamily:false,headers:{'User-Agent':'ShinSuMedia/4','Accept':'video/*, application/octet-stream'},
+  const req=get(u,{signal,agent:false,family:4,autoSelectFamily:false,headers:{'User-Agent':'ShinSuMedia/4','Accept':'video/*, application/octet-stream',...playbackHeaders(u,session)},
    lookup:(host,opts,callback)=>callback(null,ips[0].address,4)},resolve)
   req.setTimeout(18000,()=>req.destroy(Error('timeout')))
   req.on('error',reject)
@@ -60,7 +61,7 @@ async function request(u,signal){
 }
 export async function fetchVideo(value,ctx){
  const signal=AbortSignal.any([ctx.signal,AbortSignal.timeout(900000)])
- let url=address(value),extracted=false
+ let url=address(value),extracted=false,session
  const drive=driveFile(url)
  if(drive)url=drive
  try{
@@ -68,13 +69,25 @@ export async function fetchVideo(value,ctx){
    const canonical=platform(url)
    if(canonical&&!extracted){
     extracted=true
-    const media=await processTool('yt-dlp',['--ignore-config','--no-plugin-dirs','--no-playlist','--no-cache-dir','--no-warnings',
-     '--socket-timeout','15','--retries','1','--no-js-runtimes','--no-remote-components','-f','b[ext=mp4][protocol=https]/b[protocol=https]','--get-url','--',canonical],
-     {...ctx,signal},{env:{...workerEnv,HOME:ctx.dir},timeout:60000})
-    check(!media.trim().includes('\n'),422,failed)
-    url=address(media.trim())
+    const extract=(args,home)=>processTool('yt-dlp',['--ignore-config','--no-plugin-dirs','--no-playlist','--no-cache-dir','--no-warnings',
+     '--socket-timeout','15','--retries','1','--no-js-runtimes','--no-remote-components','-f','b[ext=mp4][protocol=https]/b[protocol=https]',...args,'--',canonical],
+     {...ctx,signal},{env:{...workerEnv,HOME:home},timeout:60000})
+    if(canonical.startsWith('https://www.tiktok.com/')){
+     ctx.tracker?.setTikTok?.()
+     session=await extractTikTok(canonical,{dir:ctx.dir,signal},extract)
+     url=address(session.url)
+    }else{
+     const media=await extract(['--get-url'],ctx.dir)
+     check(!media.trim().includes('\n'),422,failed)
+     url=address(media.trim())
+    }
    }
-   const r=await request(url,signal)
+   const r=await request(url,signal,session)
+   if(session&&[401,403,404,429].includes(r.statusCode)){
+    r.destroy()
+    check(false,422,r.statusCode===429?'TikTok đang giới hạn lượt tải. Hãy thử lại sau hoặc tải tệp lên.':
+     'TikTok không cho tải video này. Hãy kiểm tra quyền xem công khai hoặc tải tệp lên.')
+   }
    if([301,302,303,307,308].includes(r.statusCode)&&r.headers.location){
     r.destroy();url=address(new URL(r.headers.location,url).href);continue
    }
