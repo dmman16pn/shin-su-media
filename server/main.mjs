@@ -25,6 +25,9 @@ const stop=owner=>cancel(jobs.get(owner))
 const messages={measure:'lưu kết quả',learn:'lưu bài học','video-check':'kiểm tra bản xuất video','album-measure':'ghi nhận lượt lưu vào Ảnh','album-learn':'ghi nhớ cách lưu vào Ảnh'}
 messages['master-read']='đọc Master prompt mặc định và các đánh giá'
 messages['master-save']='lưu Master prompt mặc định'
+messages['sample-check']='kiểm tra và tạo bản xem trước video mẫu'
+messages['sample-analyze']='đo hình và tiếng của video mẫu'
+messages['sample-learn']='phân tích phong cách video'
 messages['studio-library']='đọc kho video chung'
 messages['studio-transfer']='ghi nhận việc dùng video trong kho chung'
 Object.assign(messages,{'voice-make':'tạo lời đọc','voice-learn':'học từ góp ý giọng','voice-rules':'đọc bài học giọng','drive-read':'đọc kho cảnh Drive','drive-write':'cập nhật nguồn Drive','drive-edit':'chuẩn bị cảnh và âm thanh'})
@@ -46,7 +49,7 @@ async function measured(stage,fn){
   counts.set(stage,0)
   return value
  }catch(e){
-  if(e.name==='AbortError'||(e.known&&e.status<500&&stage!=='video-check'))throw e
+  if(e.name==='AbortError'||(e.known&&e.status<500&&!['video-check','sample-check','sample-analyze','sample-learn'].includes(stage)))throw e
   let n=(counts.get(stage)||0)+1
   try{
    const result=await first('INSERT INTO alerts(stage,consecutive,last_error) VALUES($1,1,now()) ON CONFLICT(stage) DO UPDATE SET consecutive=alerts.consecutive+1,last_error=now(),unseen=alerts.unseen OR alerts.consecutive>=1 RETURNING consecutive',[stage])

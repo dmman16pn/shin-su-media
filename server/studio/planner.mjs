@@ -4,6 +4,7 @@ import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {readFile,readdir,writeFile} from 'node:fs/promises'
 import {catalog,cli,cliEnv,selectSettings,modelArgs,reportedEffort,reportedModel} from '../models.mjs'
+import {LEARN_SECONDS} from '../../shared/video-limits.mjs'
 import {check} from '../db.mjs'
 
 import {disableFeature} from '../codex-bin.mjs'
@@ -65,10 +66,10 @@ export function processTool(cmd,args,ctx,{env=workerEnv,input='',timeout=600000,
 export async function mediaStep(ctx,step){
  check(step==='analyze',400,'Chỉ chạy phân tích để lưu DNA.')
  requireVideoTools()
- try{await processTool(python,[join(import.meta.dirname,'analyze.py')],ctx,{timeout:900000})}
+ try{await processTool(python,[join(import.meta.dirname,'analyze.py'),String(LEARN_SECONDS)],ctx,{timeout:900000})}
  catch(e){
   if(ctx.signal.aborted)throw e
-  check(false,422,e.code===21?'Video cần dài từ 0,7 giây đến 5 phút, độ phân giải tối đa 4K.':
+  check(false,422,e.code===21?'Video cần dài từ 0,7 giây đến '+LEARN_SECONDS/60+' phút, độ phân giải tối đa 4K.':
    e.expired?'Video xử lý quá lâu. Hãy thử đoạn ngắn hơn.':'Không đọc được hình hoặc âm thanh. Hãy tải tệp MP4, MOV hoặc WebM hoàn chỉnh.')
  }
  return JSON.parse(await readFile(join(ctx.dir,'scan.json'),'utf8'))

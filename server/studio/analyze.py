@@ -13,13 +13,15 @@ def dump(name,data):
 def load(name):
     return json.loads(Path(name).read_text())
 def probe():
-    raw=sp.check_output(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type,width,height,duration,avg_frame_rate:stream_side_data=rotation','-of','json',*INPUT])
+    raw=sp.check_output(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type,width,height,duration,avg_frame_rate:stream_disposition=attached_pic:stream_side_data=rotation','-of','json',*INPUT])
     info=json.loads(raw)
-    v=next(s for s in info['streams'] if s['codec_type']=='video')
+    v=next(s for s in info['streams'] if s['codec_type']=='video' and not s.get('disposition',{}).get('attached_pic'))
     w,h=int(v['width']),int(v['height'])
     if any(abs(d.get('rotation',0))%180==90 for d in v.get('side_data_list',[])):w,h=h,w
-    d=float(v.get('duration') or info['format']['duration'])
-    if not 0.7<=d<=300 or w*h>9000000 or min(w,h)<96 or max(w,h)>4096:sys.exit(21)
+    try:d=float(v.get('duration',0))
+    except (TypeError,ValueError):d=0
+    if not d>0:d=float(info['format']['duration'])
+    if not 0.7<=d<=int(sys.argv[1]) or w*h>9000000 or min(w,h)<96 or max(w,h)>4096:sys.exit(21)
     try:fps=float(Fraction(v.get('avg_frame_rate','30/1')))
     except (ValueError,ZeroDivisionError):fps=30.
     return dict(w=w,h=h,duration=round(d,3),fps=round(min(60,max(12,fps)),3),audio=any(s['codec_type']=='audio' for s in info['streams']))
@@ -32,8 +34,20 @@ def audio(scan):
     bins=a[:(len(a)//320)*320].reshape(-1,320)
     rms=np.sqrt((bins**2).mean(axis=1))
     if rms.max()<.0003:return {'signal':False,'speech':[]}
-    spectrum=np.abs(np.fft.rfft(bins*np.hanning(320),axis=1))
-    flux=np.maximum(0,np.diff(spectrum,axis=0)).sum(axis=1)
+    # Bound FFT workspace for long samples. Overlap one bin to keep cross-block onsets.
+    window=np.hanning(320)
+    flux=np.empty(len(bins)-1)
+    bass=np.empty(len(bins))
+    power=np.empty(len(bins))
+    for i in range(0,len(bins),1500):
+        start=max(0,i-1)
+        end=min(i+1500,len(bins))
+        spectrum=np.abs(np.fft.rfft(bins[start:end]*window,axis=1))
+        flux[start:end-1]=np.maximum(0,np.diff(spectrum,axis=0)).sum(axis=1)
+        bass[start:end]=spectrum[:,:5].sum(axis=1)
+        power[start:end]=spectrum.sum(axis=1)
+    del bins,a,spectrum
+    if len(flux)<44:flux=np.pad(flux,(0,44-len(flux)))
     onsets=np.flatnonzero((flux>np.percentile(flux,90))&(flux>np.roll(flux,1))&(flux>=np.roll(flux,-1)))+1
     env=flux-flux.mean()
     rs=np.fft.irfft(abs(np.fft.rfft(env,2*len(env)))**2)
@@ -44,7 +58,7 @@ def audio(scan):
     for i in range(0,len(rms),150):
         r=rms[i:i+150]; hits=onsets[(onsets>=i)&(onsets<i+len(r))]
         windows.append([round(i*.02,2),round(20*math.log10(float(r.mean())+1e-6),1),round(float((r<.006).mean()),2),
-                        round(float(spectrum[i:i+len(r),:5].sum()/(spectrum[i:i+len(r)].sum()+1e-6)),2),[round(int(k)*.02,2) for k in hits]])
+                        round(float(bass[i:i+len(r)].sum()/(power[i:i+len(r)].sum()+1e-6)),2),[round(int(k)*.02,2) for k in hits]])
     cmd=['whisper-cli','-m',os.environ['WHISPER_MODEL'],'--vad','-vm',os.environ['WHISPER_VAD'],
          '-l','vi','-ml','34','-sow','-oj','-of','words','-t','3','voice.wav']
     # Forward only Whisper's numeric callback. Text is never part of progress.
@@ -64,7 +78,7 @@ def frames(scan):
     factor=288/max(scan['w'],scan['h'])
     w,h=[round(scan[k]*factor) for k in ('w','h')]
     rate=min(12,scan['fps'])
-    p=sp.Popen([*FF,*INPUT,'-t',str(d),'-an','-vf',f'fps={rate},scale={w}:{h},format=bgr24','-f','rawvideo','pipe:1'],stdout=sp.PIPE)
+    p=sp.Popen([*FF,*INPUT,'-map','0:V:0','-t',str(d),'-an','-vf',f'fps={rate},scale={w}:{h},format=bgr24','-f','rawvideo','pipe:1'],stdout=sp.PIPE)
     # Stratified sampling with one candidate per interval and a second at large changes.
     n=0; prev=None; changes=[]; rows=[]; slots={}; peaks={}; cuts=[]
     step=max(.5,d/60)

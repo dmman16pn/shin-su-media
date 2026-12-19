@@ -3,6 +3,7 @@ import {mkdir,rename,rm,stat} from 'node:fs/promises'
 import {check,id,first,pool,transaction,text,saveRule,audit} from '../db.mjs'
 import {address,driveFile,platform} from './remote.mjs'
 import {processTool} from './planner.mjs'
+import {LEARN_SECONDS} from '../../shared/video-limits.mjs'
 import {inspectInput} from './verified.mjs'
 import {requireManager} from './library.mjs'
 
@@ -28,15 +29,16 @@ export async function discardSample(root,key){
 export async function makeSample(root,ctx){
  const {key,dir,signal}=ctx
  await mkdir(join(root,'samples'),{recursive:true,mode:0o700})
- const meta=await inspectInput(ctx,'input')
- const options={env:{PATH:'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'},timeout:240000}
+ const meta=await inspectInput(ctx,'input',{maxSeconds:LEARN_SECONDS,onProbe:input=>{ctx.sampleInput=input}})
+ ctx.tracker?.setMedia(meta)
+ const options={env:{PATH:'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'},timeout:Math.max(240000,Math.ceil(meta.duration*1000))}
  const ff=args=>processTool('ffmpeg',['-nostdin','-v','error','-threads','3','-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm',...args],ctx,options)
  try{
-  await ff(['-i','input','-map','0:v:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
+  await ff(['-i','input','-map','0:V:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
    '-vf',"scale='min(1280,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
    '-fpsmax','30','-c:v','libx264','-preset','veryfast','-threads','3','-crf','22','-pix_fmt','yuv420p',
-   '-c:a','aac','-ac','2','-b:a','128k','-t','300','-movflags','+faststart','-n','sample.mp4'])
-  const saved=await inspectInput(ctx,'sample.mp4')
+   '-c:a','aac','-ac','2','-b:a','128k','-t',String(LEARN_SECONDS),'-movflags','+faststart','-n','sample.mp4'])
+  const saved=await inspectInput(ctx,'sample.mp4',{maxSeconds:LEARN_SECONDS})
   check(Math.abs(saved.duration-meta.duration)<.6&&(!meta.audio||saved.audio),422,'Bản xem trước chưa đủ hình hoặc tiếng.')
   await ff(['-ss',String(Math.min(1,meta.duration*.25)),'-i','sample.mp4','-an','-frames:v','1',
     '-vf','scale=400:400:force_original_aspect_ratio=decrease','-q:v','3','-n','sample.jpg'])
@@ -49,6 +51,8 @@ export async function makeSample(root,ctx){
  }catch(e){
   await discardSample(root,key)
   signal.throwIfAborted()
+  if(e.known)throw e
+  check(!e.expired,422,'Tạo bản xem trước mất quá lâu. Hãy giảm độ phân giải hoặc chọn đoạn ngắn hơn.')
   check(false,422,'Chưa tạo được bản xem trước. Kiểm tra tệp và công cụ FFmpeg.')
  }
 }

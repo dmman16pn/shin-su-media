@@ -7,6 +7,9 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {sharedLink,makeSample,discardSample,matchOriginal} from '../server/studio/samples.mjs'
 
+import {inspectInput} from '../server/studio/verified.mjs'
+import {LEARN_SECONDS} from '../shared/video-limits.mjs'
+
 test('Style links keep a public video target without tracking or credentials',()=>{
  assert.equal(sharedLink(null),null)
  assert.equal(sharedLink('https://youtu.be/abcdefghijk?si=secret'),'https://www.youtube.com/watch?v=abcdefghijk')
@@ -42,4 +45,37 @@ test('A preview keeps the audio and duration, has a cover and can be discarded o
  await discardSample(dir,key)
  assert.deepEqual(await readdir(join(dir,'samples')),[])
  assert.ok((await stat(join(dir,'input'))).size>0)
+})
+
+async function fixture(t,args){
+ const dir=await mkdtemp(join(tmpdir(),'ssm-learning-'))
+ t.after(()=>rm(dir,{recursive:true,force:true}))
+ execFileSync('ffmpeg',['-nostdin','-v','error','-f','lavfi','-i',...args,'-f','mp4','input'],{cwd:dir})
+ return {dir,key:randomUUID(),signal:new AbortController().signal}
+}
+const color=(duration,size='144x256')=>['color=red:s='+size+':r=4','-t',String(duration),'-c:v','libx264']
+
+test('A learning preview retains frames past five minutes without lifting the edit limit',async t=>{
+ const ctx=await fixture(t,color(302))
+ await assert.rejects(inspectInput(ctx,'input'),/302 giây.*5 phút/)
+ await makeSample(ctx.dir,ctx)
+ assert.equal(ctx.sampleInput.duration,302)
+ const saved=await inspectInput(ctx,'samples/'+ctx.key+'.mp4',{maxSeconds:LEARN_SECONDS})
+ assert.equal(saved.duration,302)
+ assert.equal(saved.audio,false)
+})
+
+test('Learning failures identify measured limits before a preview or a model call',async t=>{
+ for(const [args,reason] of [
+  [color(LEARN_SECONDS+1),/901 giây.*15 phút/],
+  [color(.5),/0,5 giây.*0,7 giây/],
+  [color(1,'80x144'),/80 × 144 px.*96 px/],
+  [color(1,'4100x128'),/4100 × 128 px.*4K/],
+  [['sine=frequency=440','-t','1','-c:a','aac'],/không có luồng hình/]
+ ]){
+  const ctx=await fixture(t,args)
+  await assert.rejects(makeSample(ctx.dir,ctx),reason)
+  assert.ok(ctx.sampleInput.duration>0)
+  assert.deepEqual(await readdir(join(ctx.dir,'samples')),[])
+ }
 })

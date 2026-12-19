@@ -7,6 +7,7 @@ import {api,time} from './accounts'
 import {Progress,ProgressSummary,UploadMeter} from './progress'
 import {useAlbum,SaveMovie} from './album.jsx'
 import {MasterEditor} from './master.jsx'
+import {EDIT_SECONDS,LEARN_SECONDS} from '../shared/video-limits.mjs'
 import {voiceLabel} from '../shared/voice.mjs'
 import {effortLabel} from '../shared/effort.mjs'
 import './studio.css'
@@ -43,7 +44,7 @@ function Shelf({items,styles,children}){
    <button className="vText" onClick={()=>{filter(false);type('')}}>Xem cả kho</button></div>}
  </>
 }
-function Upload({source,set,learn,movies}){
+function Upload({source,set,learn,movies,maxSeconds=EDIT_SECONDS}){
  const ref=useRef(null)
  const [hover,over]=useState(false)
  const file=source.file
@@ -66,14 +67,14 @@ function Upload({source,set,learn,movies}){
    <label><span className="vSelect">
     <select aria-label={learn?'Video mẫu từ kho':'Video gốc từ kho'} required value={movies.some(m=>m.id===source.result)?source.result:''} onChange={e=>set({...source,result:e.target.value})}>
      <option value="">Chọn thành phẩm trong kho</option>
-     {movies.map(m=><option value={m.id} key={m.id} disabled={m.qa?.duration>300||Number(m.result_bytes)>2*1024**3}>{m.title} · {m.creator} · {time(m.created)}</option>)}
+     {movies.map(m=><option value={m.id} key={m.id} disabled={m.qa?.duration>maxSeconds||Number(m.result_bytes)>2*1024**3}>{m.title} · {m.creator} · {time(m.created)}</option>)}
     </select><ChevronDown/>
    </span></label>
    <small>Dùng bản sao trong kho. Thành phẩm đã lưu vẫn giữ nguyên.</small>
    {!movies.length&&<small>Video không còn trong kho. Hãy chọn nguồn khác.</small>}
   </div>:<div className="vLink"><input type="url" required aria-label={learn?'Link video mẫu':'Link video gốc'} placeholder="https://…" value={source.url} onChange={e=>set({...source,url:e.target.value})}/>
    <small>Google Drive cho phép tải bằng link, TikTok, YouTube hoặc tệp HTTPS. Nếu không tải được, hãy chọn tệp.</small></div>}
-  <small className="vLimits">MP4, MOV, WebM · Tối đa 2 GB và 5 phút mỗi tệp</small>
+  <small className="vLimits">MP4, MOV, WebM · Tối đa 2 GB, 4K và {maxSeconds/60} phút mỗi tệp</small>
  </div>
 }
 function Poster({style}){
@@ -102,7 +103,7 @@ function Card({style:s,use,action,preview,attach}){
   <button className="primary" onClick={()=>use(s.id)}>Dùng phong cách này<ArrowRight/></button>
  </article>
 }
-function Result({job:j,style,action,use,album}){
+function Result({job:j,style,action,use,album,retry}){
  const base='/jobs/'+j.id
  const [note,write]=useState(''),[confirm,ask]=useState(false),[notice,flash]=useState('')
  const rate=async(rating,rule='')=>{if(await action(base+'/feedback','POST',{note:rule,rating})){write('');flash(rule?'Đã lưu vào Sổ bài học dùng chung của mẫu này.':'Đã ghi nhận đánh giá.')}}
@@ -119,6 +120,7 @@ function Result({job:j,style,action,use,album}){
     <button onClick={()=>action(base,'DELETE')}>Xác nhận</button><button onClick={()=>ask(false)}>Giữ lại</button>
    </div>}
    <Progress job={j} action={action}/>
+   {j.retry_url&&<button className="vText" onClick={()=>retry(j)}><RefreshCw/>Mở lại link để học mẫu</button>}
    {j.status==='running'&&<><small>Có thể đóng cửa sổ này và xem lại ở Thành phẩm.</small>{j.canManage&&<button className="vText" onClick={()=>{if(j.mine||window.confirm('Dừng lượt xử lý của '+j.creator+'?'))action(base+'/stop','POST',{})}}>Dừng tác vụ</button>}</>}
    {rendered&&<>
     <div className="vChips"><span>{qa.width} × {qa.height}</span><span>{qa.duration} giây</span><span>{size(Number(j.result_bytes))}</span></div>
@@ -252,6 +254,10 @@ export function Studio({close,admin=false,usage}){
  const learn=tab==='library'
  const addingNow=learn&&(!!adding||!styles.length)
  const repair=learn&&typeof adding==='object'?adding:null
+ function retry(job){
+  if((file.file||file.url||file.result||name)&&!window.confirm('Thay bản nháp học mẫu bằng link của lượt này?'))return
+  media({...blank(),mode:'url',url:job.retry_url});rename(job.title);create(true);open('library')
+ }
  function attach(item){
   media(blank());rename(item.name);create(item);open('library')
  }
@@ -302,7 +308,7 @@ export function Studio({close,admin=false,usage}){
     cancel.current.signal.throwIfAborted()
     if(input.mode==='url')return {url:input.url.trim()}
     if(input.mode==='shared'){
-     const {id}=await call('/uploads','POST',{result:input.result,sample:isSample})
+     const {id}=await call('/uploads','POST',{result:input.result,sample:isSample,learning:learn})
      pending.push(id)
      return {upload:id}
     }
@@ -374,7 +380,7 @@ export function Studio({close,admin=false,usage}){
       </div>}
       <div className="vInput">
        {narration?<SoundInput s={s}/>:<>{learn?<label>Tên phong cách<input readOnly={!!repair} required maxLength={64} placeholder="Ví dụ: Review sản phẩm nhịp nhanh" value={name} onChange={e=>rename(e.target.value)}/></label>:<strong>{themed?'Video cần lấy tiếng gốc':'Video gốc cần dựng'}</strong>}
-       <Upload movies={movies} source={learn?file:source} set={learn?media:load} learn={learn}/></>}
+       <Upload movies={movies} source={learn?file:source} set={learn?media:load} learn={learn} maxSeconds={learn?LEARN_SECONDS:EDIT_SECONDS}/></>}
        {!learn&&<div className="promptBox">
         <div className="promptRow"><strong>Master prompt</strong><span>{reading?'Đang đọc…':brief.trim()?'Tùy chỉnh':'Mặc định'}</span>
          <button type="button" disabled={reading} className="pasteBrief" aria-expanded={pasting} onClick={()=>paste(!pasting)}>{pasting?'Ẩn ô nhập':brief?'Xem và sửa':'Dán prompt'}</button>
@@ -411,7 +417,7 @@ export function Studio({close,admin=false,usage}){
     {data&&tab==='results'&&<>
      {features?.channelProjects&&<ChannelProjects/>}
      {!jobs.length&&<div className="vEmpty"><Film/><h3>Chưa có lượt xử lý</h3><p>Video đã dựng và lịch sử học mẫu sẽ hiện ở đây.</p></div>}
-     {jobs.length>0&&<Shelf items={jobs} styles={styles}>{list=>list.map(j=><Result key={j.id} job={j} style={styles.find(s=>s.id===j.style_id)} action={action} use={choose} album={album}/>)}</Shelf>}
+     {jobs.length>0&&<Shelf items={jobs} styles={styles}>{list=>list.map(j=><Result key={j.id} job={j} style={styles.find(s=>s.id===j.style_id)} action={action} use={choose} album={album} retry={retry}/>)}</Shelf>}
     </>}
    </div>
   </div>

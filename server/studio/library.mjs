@@ -22,6 +22,7 @@ export async function library(me,c=pool){
    (SELECT count(*)::int FROM studio_jobs j WHERE j.kind='edit' AND j.status='ok' AND j.style_id=s.id) AS uses
    FROM studio_styles s JOIN members m ON m.id=s.owner ORDER BY s.created DESC,s.id`,[],c),
   rows(`SELECT j.id,j.owner,m.name AS creator,j.kind,j.title,j.style_id,j.created,j.finished,j.status,j.stage,j.beauty,j.protect,
+   CASE WHEN j.kind='learn' AND j.status='error' THEN j.proof->>'retryUrl' END AS retry_url,
    j.qa,j.reused,j.result_bytes,j.applied,coalesce(r.rating,0) AS rating,coalesce(r.feedback,'') AS feedback,
    v.positive,v.negative,j.proof->'decodedReference' AS decoded_reference,
    j.proof#>'{timing,enabled}' AS timing_enabled,j.proof#>'{timing,predicted}' AS predicted,
@@ -33,6 +34,7 @@ export async function library(me,c=pool){
    WHERE NOT j.removed ORDER BY j.created DESC,j.id`,[me.id],c)
  ])
  return {styles:styles.map(s=>present(s,me)),jobs:jobs.map(job=>present({...job,
+  retry_url:canManage(me,job.owner)?job.retry_url:null,
   applied:job.applied.map(({id,rule,creator})=>({id,rule,creator}))},me))}
 }
 // Old libraries can contain duplicates. Keep every ID and guard new names

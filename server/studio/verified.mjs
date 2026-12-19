@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 import {constants} from 'node:fs'
 import {lstat,open,realpath} from 'node:fs/promises'
 import {join} from 'node:path'
+import {EDIT_SECONDS} from '../../shared/video-limits.mjs'
 import {check} from '../db.mjs'
 import {processTool} from './planner.mjs'
 import {toolEnv as tools} from './tools.mjs'
@@ -10,21 +11,29 @@ const probe=(args,ctx)=>processTool('ffprobe',args,ctx,{env:tools,timeout:60000}
 const ffmpeg=(args,ctx,ms=600000)=>processTool('ffmpeg',['-nostdin','-v','error','-threads','3','-xerror',...args],ctx,{env:tools,timeout:ms})
 const fmt=['-protocol_whitelist','file,pipe','-format_whitelist','mov,matroska,webm']
 async function streams(ctx,file){
- const result=await probe(['-v','error',...fmt,'-show_entries','format=duration,format_name:stream=codec_type,codec_name,pix_fmt,width,height,duration,avg_frame_rate,nb_frames:stream_side_data=rotation','-of','json',file],ctx)
+ const result=await probe(['-v','error',...fmt,'-show_entries','format=duration,format_name:stream=codec_type,codec_name,pix_fmt,width,height,duration,avg_frame_rate,nb_frames:stream_disposition=attached_pic:stream_side_data=rotation','-of','json',file],ctx)
  const {streams,format}=JSON.parse(result)
- const video=streams.find(s=>s.codec_type==='video')
+ const video=streams.find(s=>s.codec_type==='video'&&!s.disposition?.attached_pic)
  const sound=streams.find(s=>s.codec_type==='audio')
  const [num,den]=String(video?.avg_frame_rate||'0/1').split('/').map(Number)
  const rotated=video?.side_data_list?.some(s=>Math.abs(s.rotation||0)%180===90)
  const {width,height}=video||{}
- return {w:rotated?height:width,h:rotated?width:height,duration:Number(video?.duration||format.duration),audio:!!sound,
-  fps:den&&num?num/den:30,format:format.format_name,video,sound,tracks:streams.length}
+ return {w:rotated?height:width,h:rotated?width:height,duration:Number(video?.duration)>0?Number(video.duration):Number(format?.duration),audio:!!sound,
+  fps:den&&num?num/den:30,format:format?.format_name,video,sound,tracks:streams.length}
 }
-export async function inspectInput(ctx,file){
+export async function inspectInput(ctx,file,{maxSeconds=EDIT_SECONDS,onProbe}={}){
  let meta
  try{meta=await streams(ctx,file)}catch{ctx.signal.throwIfAborted();check(false,422,'Không đọc được tệp video. Hãy chọn tệp MP4, MOV hoặc WebM hoàn chỉnh.')}
  const {w,h,duration,audio,fps}=meta
- check(w*h<=9000000&&Math.max(w,h)<=4096&&Math.min(w,h)>=96&&duration>=.7&&duration<=300,422,'Mỗi video cần dài từ 0,7 giây đến 5 phút, tối đa 4K.')
+ onProbe?.({width:w??null,height:h??null,duration:Number.isFinite(duration)?duration:null,audio})
+ check(w&&h,422,'Tệp không có luồng hình video. Hãy chọn video thay cho tệp âm thanh hoặc ảnh bìa.')
+ const size=w+' × '+h+' px'
+ check(Math.min(w,h)>=96,422,'Video '+size+' quá nhỏ. Mỗi chiều cần ít nhất 96 px.')
+ check(w*h<=9000000&&Math.max(w,h)<=4096,422,'Video '+size+' vượt giới hạn 4K. Hãy xuất lại ở 1080p hoặc 4K.')
+ check(Number.isFinite(duration)&&duration>0,422,'Không xác định được thời lượng video. Hãy xuất lại thành MP4 rồi tải lên.')
+ const seconds=duration.toLocaleString('vi-VN',{maximumFractionDigits:6})
+ check(duration>=.7,422,'Video chỉ dài '+seconds+' giây. Cần ít nhất 0,7 giây.')
+ check(duration<=maxSeconds,422,'Video dài '+seconds+' giây. Hãy chọn đoạn dài tối đa '+maxSeconds/60+' phút.')
  return {w,h,duration,audio,fps:Math.min(120,Math.max(1,fps))}
 }
 export async function takeOutput(ctx,forbidden=[]){

@@ -7,10 +7,11 @@ import {homedir} from 'node:os'
 import {installation} from '../local.mjs'
 import {pool,rows,first,transaction,id,text,check,saveRule,studioLessons,audit} from '../db.mjs'
 import {library,styleFor,renameStyle,requireManager,guardName,availableMovie} from './library.mjs'
-import {address,fetchVideo,LIMIT} from './remote.mjs'
+import {address,fetchVideo,LIMIT,platform} from './remote.mjs'
 import {learnStyle,mediaStep,VERSION,videoSettings} from './planner.mjs'
 import {EDITOR_VERSION,evidence,finishFilm} from './editor.mjs'
 import {editRequest} from './request.mjs'
+import {EDIT_SECONDS,LEARN_SECONDS} from '../../shared/video-limits.mjs'
 import {inspectInput} from './verified.mjs'
 import {JobProgress,currentProgress} from './progress.mjs'
 import {albumRoutes} from './album.mjs'
@@ -128,7 +129,7 @@ export function studio(api,{measured,active,app}){
     const link=sharedLink(url)
     if(!cached||attach){
      await stage(ctx,'scan','Đang tạo bản xem trước video mẫu')
-     await makeSample(root,ctx)
+     await measured('sample-check',()=>makeSample(root,ctx))
      sampleSaved=true
     }
     if(cached){
@@ -146,9 +147,9 @@ export function studio(api,{measured,active,app}){
      complete=true;return
     }
     await stage(ctx,'scan','Đang đo nhịp và đọc hình video mẫu')
-    const scan=await mediaStep(ctx,'analyze')
+    const scan=await measured('sample-analyze',()=>mediaStep(ctx,'analyze'))
     await stage(ctx,'ai','Codex đang phân tích 10 nhóm phong cách')
-    const {value,proof}=await learnStyle(ctx,scan)
+    const {value,proof}=await measured('sample-learn',()=>learnStyle(ctx,scan))
     proof.input=synopsis(scan)
     signal.throwIfAborted()
     ctx.tracker.enter('save')
@@ -212,7 +213,11 @@ export function studio(api,{measured,active,app}){
    const stopped=signal.aborted
    const label=stopped?'Đã dừng theo yêu cầu.':e.known?e.message:e.code==='23505'?'Tên phong cách đã tồn tại.':'Chưa xử lý được video. Hãy kiểm tra lại tệp hoặc kết nối.'
    if(!stopped)console.error('studio',key,e.code||e.name)
-   await persist(c=>c.query("UPDATE studio_jobs SET status=$2,stage=$3,finished=now(),proof=coalesce($4::jsonb,proof) WHERE id=$1 AND status='running'",[key,stopped?'stopped':'error',label,ctx.proof||null]))
+   // Only a canonical public TikTok permalink is eligible for a manual retry.
+   const permalink=learn&&!stopped&&!ctx.repair&&url?platform(new URL(url)):null
+   const retryUrl=permalink?.startsWith('https://www.tiktok.com/')?permalink:undefined
+   const failure=learn?{input:ctx.sampleInput,retryUrl}:ctx.proof
+   await persist(c=>c.query("UPDATE studio_jobs SET status=$2,stage=$3,finished=now(),proof=coalesce($4::jsonb,proof) WHERE id=$1 AND status='running'",[key,stopped?'stopped':'error',label,failure||null]))
   }finally{
    if(sampleSaved&&!complete)await discardSample(root,key)
    if(moved&&!complete)await removeOutput(key)
@@ -261,7 +266,8 @@ export function studio(api,{measured,active,app}){
   const owner=req.me.id,from=req.body?.result===undefined?null:id(req.body.result)
   const movie=from&&await first('SELECT j.result_bytes,j.qa FROM studio_jobs j WHERE '+availableMovie,[from])
   check(!from||movie,404,'Video này không còn trong kho chung.')
-  check(!movie||movie.qa?.duration<=300,400,'Chỉ chọn video dài tối đa 5 phút.')
+  const maxSeconds=req.body?.learning===true?LEARN_SECONDS:EDIT_SECONDS
+  check(!movie||movie.qa?.duration<=maxSeconds,400,'Chỉ chọn video dài tối đa '+maxSeconds/60+' phút.')
   const size=movie?Number(movie.result_bytes):req.body?.size
   const slot=req.body?.sample===true?'sample':'source'
   check(Number.isSafeInteger(size)&&size>0&&size<=LIMIT,413,'Mỗi video tối đa 2 GB.')

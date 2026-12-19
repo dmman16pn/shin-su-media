@@ -20,7 +20,7 @@ test('Chỉ người tạo và admin được quản lý, thiếu tài khoản h
 test('Cùng xem kho, phân biệt người tạo với người quản lý và chỉ trả bằng chứng bài học cần thiết',async()=>{
  const style={id:randomUUID(),owner:creator.id,creator:'Lan',name:'Giới thiệu'}
  const lesson={id:randomUUID(),creator:'An',rule:'Giữ rõ tiếng nói'}
- const job={id:randomUUID(),owner:creator.id,creator:'Lan',applied:[{...lesson,source:randomUUID(),owner:colleague.id}]}
+ const job={id:randomUUID(),owner:creator.id,creator:'Lan',retry_url:'https://www.tiktok.com/@test/video/123456789012',applied:[{...lesson,source:randomUUID(),owner:colleague.id}]}
  const ratings=new Map([[creator.id,1],[colleague.id,-1]])
  for(const viewer of [creator,colleague,admin]){
   const db={query:async(_,args)=>({rows:args.length?[{...job,rating:ratings.get(args[0])||0}]:[style]})}
@@ -31,6 +31,7 @@ test('Cùng xem kho, phân biệt người tạo với người quản lý và c
    assert.equal(record.creator,'Lan')
    assert.ok(!('owner' in record))
   }
+  assert.equal(data.jobs[0].retry_url,viewer===colleague?null:job.retry_url)
   assert.deepEqual(data.jobs[0].applied,[lesson])
   assert.equal(data.jobs[0].rating,ratings.get(viewer.id)||0)
  }
