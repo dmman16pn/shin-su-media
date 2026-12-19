@@ -28,7 +28,7 @@
 .studio small.warnSound,.studio .scenes [role=alert]{color:#955600}
 .studio :is(.soundCard,.soundInput) audio{margin:10px 0 2px;width:100%;max-width:100%;min-width:0;display:block}
 .audioBtn{background:#edf5ff;color:#174ec1;padding:9px 14px;min-height:44px;justify-content:center;flex:1;border-radius:13px}
-.studio .soundInput label.audioPick{display:flex;flex-direction:column;gap:7px;position:relative;cursor:pointer;justify-content:center;align-items:center;border:1px dashed #7daefa;border-radius:16px;background:#f4f9ff;min-height:158px;color:#1357ca;padding:16px;text-align:center}
+.studio .soundInput label.audioPick,.studio .connection label.audioPick{display:flex;flex-direction:column;gap:7px;position:relative;cursor:pointer;justify-content:center;align-items:center;border:1px dashed #7daefa;border-radius:16px;background:#f4f9ff;min-height:158px;color:#1357ca;padding:16px;text-align:center}
 .audioPick:focus-within{outline:2px solid #468dff}
 .audioPick input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .soundActions,.rootActions{margin:10px 0;flex-wrap:wrap;justify-content:space-between}
@@ -106,3 +106,13 @@
 .voiceProfiles .vSwitch button{padding:5px;min-height:42px;min-width:0;font-size:15px}
 .voiceProfiles small{color:var(--muted);font-size:14px;line-height:1.4}
 @media(max-width:360px){.voiceProfiles .vSwitch button{font-size:14px;padding:4px}}
+.connection{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border:1px solid #c9dcff;border-radius:16px;padding:14px;background:linear-gradient(120deg,#f2f7ff,#fff);margin:12px 0}
+.connectionTitle,.connectionTitle b,.profileLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.connectionTitle b svg{color:#1355ef}
+.connection .audioBtn{background:white;overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.connection .audioBtn[aria-pressed=true]{background:#e2eeff;color:#1644c9;border-color:#649dff}
+.studio .connection label.audioPick{min-height:74px;position:relative;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+.connection small[role=alert]{color:#a53d20}
+.connection .profileLine{flex-wrap:nowrap}
+.connection .profileLine .audioBtn{flex:1}
+.connection .profileLine svg{flex:none}

@@ -42,7 +42,10 @@ unset SSM_INTERNAL
 if [ "$action" = update ]; then
   code=0
   node scripts/local.mjs update || code=$?
-  if [ "$code" = 42 ]; then exec bash scripts/local.sh setup; fi
+  if [ "$code" = 42 ]; then
+    if [ -d "$SSM_DATA_DIR/film-tools" ]; then exec bash scripts/install.sh; fi
+    exec bash scripts/local.sh setup
+  fi
   exit "$code"
 fi
 exec node scripts/local.mjs "$action"

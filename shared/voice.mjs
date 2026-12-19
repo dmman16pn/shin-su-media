@@ -11,4 +11,6 @@ const profiles=new Map([
 export const voiceModels=Object.freeze([...profiles.keys()])
 export const archivedVoice=model=>model==null||model===legacyVoice
 export const reuseVoice=model=>archivedVoice(model)?defaultVoice:model
-export const voiceLabel=model=>archivedVoice(model)?'V1 · Bản lưu':profiles.get(model)??'Không rõ phiên bản'
+export const voiceLabel=model=>isClone(model)?'Giọng cá nhân':archivedVoice(model)?'V1 · Bản lưu':profiles.get(model)??'Không rõ phiên bản'
+
+export const isClone=m=>typeof m==='string'&&/^clone:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(m)

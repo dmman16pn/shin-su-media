@@ -18,6 +18,7 @@ export async function styleFor(key){
 export async function library(me,c=pool){
  const [styles,jobs]=await Promise.all([
   rows(`SELECT s.id,s.owner,m.name AS creator,s.name,s.dna,s.created,s.version,s.evidence->'input' AS metrics,
+   s.sample_key IS NOT NULL AS has_sample,s.sample_url,
    (SELECT count(*)::int FROM studio_jobs j WHERE j.kind='edit' AND j.status='ok' AND j.style_id=s.id) AS uses
    FROM studio_styles s JOIN members m ON m.id=s.owner ORDER BY s.created DESC,s.id`,[],c),
   rows(`SELECT j.id,j.owner,m.name AS creator,j.kind,j.title,j.style_id,j.created,j.finished,j.status,j.stage,j.beauty,j.protect,

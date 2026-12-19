@@ -111,3 +111,32 @@ CREATE TABLE IF NOT EXISTS studio_voice_reviews(
  rating int NOT NULL CHECK(rating IN(-1,1)), feedback text NOT NULL,receipt text NOT NULL,updated timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(voice,author)
 );
+
+-- Only successful style learning retains a shared preview. Raw inputs remain temporary.
+ALTER TABLE studio_styles ADD COLUMN IF NOT EXISTS sample_key uuid;
+ALTER TABLE studio_styles ADD COLUMN IF NOT EXISTS sample_url text;
+
+CREATE TABLE IF NOT EXISTS voice_profiles(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner uuid NOT NULL REFERENCES members ON DELETE CASCADE,
+ name text NOT NULL, created timestamptz NOT NULL DEFAULT now(), state text NOT NULL DEFAULT 'running',
+ info jsonb NOT NULL DEFAULT '{}', UNIQUE(owner,name)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS encoding_voice ON voice_profiles(owner) WHERE state='running';
+
+-- OAuth grants are stored outside the web root. One independent link per account.
+CREATE TABLE IF NOT EXISTS drive_sources(
+ id text PRIMARY KEY,owner uuid NOT NULL REFERENCES members ON DELETE CASCADE,
+ folder text NOT NULL, resource_key text NOT NULL DEFAULT '',name text NOT NULL,note text NOT NULL,
+ enabled boolean NOT NULL DEFAULT true,removed boolean NOT NULL DEFAULT false,
+ scan timestamptz, failed boolean DEFAULT false, report jsonb NOT NULL DEFAULT '{}',
+ UNIQUE(owner,folder)
+);
+CREATE TABLE IF NOT EXISTS drive_imports(
+ source text NOT NULL REFERENCES drive_sources ON DELETE CASCADE, fingerprint text NOT NULL,
+ name text NOT NULL, state text NOT NULL,updated timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(source,fingerprint)
+);
+CREATE TABLE IF NOT EXISTS drive_clips(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), fingerprint text NOT NULL,
+ n int NOT NULL, meta jsonb NOT NULL, UNIQUE(fingerprint,n)
+);

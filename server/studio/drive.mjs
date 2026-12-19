@@ -1,3 +1,7 @@
+import {copyFile} from 'node:fs/promises'
+import {installation} from '../local.mjs'
+import {clips,clipPath,sourceRoutes} from './sources.mjs'
+const storage=join(installation?.root||join(homedir(),'Library','Application Support','Shin Su Media Web'),'studio')
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {stat,readFile} from 'node:fs/promises'
@@ -5,7 +9,8 @@ import {audit,check,pool,rows,text} from '../db.mjs'
 import {processTool} from './planner.mjs'
 const data=join(homedir(),'apps/kho-canh-quay/du-lieu')
 const thumb=join(homedir(),'Movies/kho-canh-quay/thumbs')
-const clipID=/^\d{6}-[a-f0-9]{6}$/
+const ownID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
+const clipID={test:k=>typeof k==='string'&&(/^\d{6}-[a-f0-9]{6}$/.test(k)||ownID.test(k))}
 const rootID=/^root-[a-f0-9]{20}$/
 const uid=me=>me.role==='admin'?'chu':'media-'+me.id
 const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -27,6 +32,11 @@ export function driveView(d,me){
 }
 let cached
 export async function catalogue(){
+ const added=await clips(storage)
+ if(installation)return added
+ return [...await legacyCatalogue(),...added]
+}
+async function legacyCatalogue(){
  try{
   const file=join(data,'muc-luc.json'),s=await stat(file)
   if(cached?.mtime===s.mtimeMs&&Date.now()-cached.at<60000)return cached.all
@@ -95,7 +105,8 @@ export async function footage(ctx,filter,script,seconds,notify){
   while(idx<clips.length){
    const i=idx++,c=clips[i],name='CANH_'+String(i+1).padStart(3,'0'),file=join(ctx.dir,'source',name+'.mp4')
    signal.throwIfAborted()
-   await processTool('/opt/homebrew/bin/rclone',['copyto','gdrive:Kho Cảnh Quay/'+c.drive,file,'--retries','2','--low-level-retries','4','--timeout','60s','--drive-skip-shortcuts'],{dir:ctx.dir,signal},{env:{HOME:homedir(),PATH:'/opt/homebrew/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'},timeout:300000})
+   if(c.local)await copyFile(c.local,file)
+   else await processTool('/opt/homebrew/bin/rclone',['copyto','gdrive:Kho Cảnh Quay/'+c.drive,file,'--retries','2','--low-level-retries','4','--timeout','60s','--drive-skip-shortcuts'],{dir:ctx.dir,signal},{env:{HOME:homedir(),PATH:'/opt/homebrew/bin:/usr/bin:/bin',LANG:'en_US.UTF-8'},timeout:300000})
    check((await stat(file)).size===c.bytes,502,'Cảnh Drive đã thay đổi. Cần cập nhật kho.')
    list[i]={name,id:c.id,title:c.title,about:c.about,seconds:c.seconds,priority:filter.pins.includes(c.id)}
    await notify(++done,clips.length)
@@ -105,15 +116,21 @@ export async function footage(ctx,filter,script,seconds,notify){
  catch(e){controller.abort();ctx.signal.throwIfAborted();if(e.known)throw e;check(false,502,'Không tải đủ cảnh từ Drive. Kiểm tra kết nối và quyền đọc rồi thử lại.')}
  return list
 }
-export function driveRoutes(router,measured){
+export function driveRoutes(router,measured,options){
+ const personal=sourceRoutes(router,options,measured)
  router.get('/drive',async(req,res)=>{
-  const [status,all]=await measured('drive-read',()=>Promise.all([request(),catalogue()]))
+  const [status,all,own]=await measured('drive-read',()=>Promise.all([installation?{roots:[],poll_seconds:180}:request(),catalogue(),personal.status(req.me)]))
   const groupTotals={}
   for(const c of all)groupTotals[c.group]=(groupTotals[c.group]||0)+1
-  res.json({...driveView(status,req.me),total:all.length,groupTotals})
+  const legacy=driveView(status,req.me)
+  res.json({...legacy,...own,legacy:!installation,roots:[...own.roots,...legacy.roots],total:all.length,groupTotals})
  })
  router.post('/drive',async(req,res)=>{
   const {op}=req.body||{},me=req.me
+  if(installation||req.body?.personal===true){
+   await measured('drive-write',()=>personal.update(me,req.body||{}))
+   return res.json({ok:true})
+  }
   const cmd={op,uid:uid(me),owner:me.role==='admin'}
   if(op==='add'){
    const links=text(req.body.links,12000).split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
@@ -138,6 +155,7 @@ export function driveRoutes(router,measured){
  router.get('/scenes/:id/thumbnail',async(req,res)=>{
   const key=req.params.id
   check(clipID.test(key)&&(await catalogue()).some(c=>c.id===key),404,'Không tìm thấy cảnh.')
-  res.type('image/jpeg').sendFile(join(thumb,key+'.jpg'),{cacheControl:false})
+  res.type('image/jpeg').sendFile(ownID.test(key)?clipPath(storage,key,'jpg'):join(thumb,key+'.jpg'),{cacheControl:false})
  })
+ return personal
 }

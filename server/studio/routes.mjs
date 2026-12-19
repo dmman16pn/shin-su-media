@@ -19,12 +19,13 @@ import {voiceRoutes} from './voices.mjs'
 import {voiceInput} from './kim-my.mjs'
 import {filters,driveRoutes} from './drive.mjs'
 import {prepareMontage} from './montage.mjs'
+import {discardSample,makeSample,matchOriginal,sampleRoutes,sharedLink} from './samples.mjs'
 import {projectRoutes} from './projects.mjs'
 
 // In a self-hosted install none of the private services or the signed iOS
 // shortcut belong to this server. Gate both route registration and queued jobs.
 const internal=!installation
-const features=Object.freeze({drive:internal,voices:internal,channelProjects:internal,shortcut:internal})
+const features=Object.freeze({drive:true,voices:true,kim:internal,channelProjects:internal,shortcut:internal})
 const storage=installation?.root??join(homedir(),'Library','Application Support','Shin Su Media Web')
 const root=join(storage,'studio')
 const scratch=join(root,'scratch'),outputs=join(root,'outputs')
@@ -57,18 +58,25 @@ export function studio(api,{measured,active,app}){
  let queue=Promise.resolve()
  let revision=randomUUID()
  const changed=()=>{revision=randomUUID()}
- const voices=features.voices?voiceRoutes(router,{root,measured,active,changed}):null
- if(features.drive)driveRoutes(router,measured)
+ sampleRoutes(router,{root,measured,changed})
+ const voices=features.voices?voiceRoutes(router,{root,measured,active,changed,takeUpload(owner,key){
+  const item=ownUpload(owner,key)
+  check(!item.busy&&item.size===item.written,400,'Chờ tải lên hoàn tất.')
+  uploads.delete(item.key);return item.dir
+ }}):null
+ const drive=driveRoutes(router,measured,{root,active,changed})
  if(features.channelProjects)projectRoutes(app,router,measured)
- const cancel=owner=>{jobs.get(owner)?.controller.abort();voices?.cancel(owner)}
- const cancelAll=()=>{for(const key of jobs.keys())cancel(key);voices?.cancelAll()}
+ const cancel=owner=>{drive.cancel(owner);jobs.get(owner)?.controller.abort();voices?.cancel(owner)}
+ const cancelAll=()=>{drive.cancelAll();for(const key of jobs.keys())cancel(key);voices?.cancelAll()}
+
  async function recover(){
   await seedMaster()
   await voices?.recover()
   await mkdir(scratch,{recursive:true,mode:0o700})
   await mkdir(outputs,{recursive:true,mode:0o700})
   await pool.query("UPDATE studio_jobs SET status='stopped',stage='Máy chủ vừa khởi động lại. Vui lòng gửi lại video.',finished=now() WHERE status='running'")
-  for(const key of await readdir(scratch))if(/^[a-f0-9-]{36}$/.test(key))await trash(join(scratch,key))
+  for(const key of await readdir(scratch))if(/^(?:[a-f0-9-]{36}|(?:voice|cut)-[a-zA-Z0-9]{6})$/.test(key))await trash(join(scratch,key))
+  await drive.recover()
  }
  async function persist(fn){
   for(let i=0;i<2;i++){
@@ -87,7 +95,7 @@ export function studio(api,{measured,active,app}){
  async function execute(ctx){
   const {key,owner,kind,dir,url,style,title,note,beauty,protect,signal}=ctx
   const learn=kind==='learn'
-  let moved=false,complete=false
+  let moved=false,complete=false,sampleSaved=false
   try{
    signal.throwIfAborted()
    await capacity()
@@ -99,7 +107,7 @@ export function studio(api,{measured,active,app}){
    if(url){await stage(ctx,'fetch','Đang tải video từ link');await fetchVideo(url,ctx)}
    let narration
    if(ctx.track?.mode==='kim'){
-    await stage(ctx,'fetch',ctx.track.voice?'Đang lấy bản đọc đã chọn':'Kim Mỹ đang tạo giọng và kiểm tra lời')
+    await stage(ctx,'fetch',ctx.track.voice?'Đang lấy bản đọc đã chọn':'Đang tạo giọng và kiểm tra lời')
     narration=ctx.track.voice?await voices.get(ctx.track.voice):await (await voices.create(owner,ctx.track.params,signal,key)).work
     await copyFile(narration.path,join(dir,'input'),constants.COPYFILE_EXCL)
    }
@@ -108,17 +116,35 @@ export function studio(api,{measured,active,app}){
    signal.throwIfAborted()
    await pool.query('UPDATE studio_jobs SET fingerprint=$2 WHERE id=$1',[key,fingerprint])
    if(learn){
-    const cached=await first('SELECT id,name FROM studio_styles WHERE fingerprint=$1 ORDER BY created,id LIMIT 1',[fingerprint])
+    const fields='SELECT id,name,owner,fingerprint,sample_key FROM studio_styles'
+    const cached=ctx.repair?await first(fields+' WHERE id=$1',[ctx.repair]):
+     await first(fields+' WHERE fingerprint=$1 ORDER BY created,id LIMIT 1',[fingerprint])
+    if(ctx.repair)matchOriginal(cached,ctx.me,fingerprint)
+    const attach=cached&&!cached.sample_key&&(cached.owner===owner||ctx.me.role==='admin')
+    if(!cached){
+     const dup=await first('SELECT id FROM studio_styles WHERE lower(name)=lower($1)',[title])
+     check(!dup,409,'Tên phong cách đã có trong kho chung. Hãy chọn tên mới.')
+    }
+    const link=sharedLink(url)
+    if(!cached||attach){
+     await stage(ctx,'scan','Đang tạo bản xem trước video mẫu')
+     await makeSample(root,ctx)
+     sampleSaved=true
+    }
     if(cached){
      await persist(async c=>{
-      await c.query("UPDATE studio_jobs SET status='ok',finished=now(),stage='Đã có DNA trong kho chung · không phân tích lại',style_id=$2,reused=true,proof=$3 WHERE id=$1",
-       [key,cached.id,JSON.stringify({decodedReference:false,reused:true})])
+      signal.throwIfAborted()
+      if(attach){
+       const updated=await first('UPDATE studio_styles SET sample_key=$2,sample_url=$3 WHERE id=$1 AND fingerprint=$4 AND sample_key IS NULL RETURNING id',[cached.id,key,link,fingerprint],c)
+       check(updated,409,'Đã có người gắn video cho phong cách này.')
+       await audit(c,owner,cached.id,'style-attach',key)
+      }
+      await c.query("UPDATE studio_jobs SET status='ok',finished=now(),stage=$4,style_id=$2,reused=true,proof=$3 WHERE id=$1",
+       [key,cached.id,JSON.stringify({decodedReference:false,reused:true}),attach?'Đã gắn video mẫu, giữ nguyên DNA':'Đã có DNA trong kho chung · không phân tích lại'])
       await audit(c,owner,key,'studio-reuse',cached.id)
      })
      complete=true;return
     }
-    const dup=await first('SELECT id FROM studio_styles WHERE lower(name)=lower($1)',[title])
-    check(!dup,409,'Tên phong cách đã có trong kho chung. Hãy chọn tên mới.')
     await stage(ctx,'scan','Đang đo nhịp và đọc hình video mẫu')
     const scan=await mediaStep(ctx,'analyze')
     await stage(ctx,'ai','Codex đang phân tích 10 nhóm phong cách')
@@ -129,8 +155,8 @@ export function studio(api,{measured,active,app}){
     proof.timing=ctx.tracker.record()
     await persist(async c=>{
      await guardName(c,title)
-     const item=await first('INSERT INTO studio_styles(owner,name,fingerprint,dna,version,evidence) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
-       [owner,title,fingerprint,value,VERSION,proof],c)
+     const item=await first('INSERT INTO studio_styles(owner,name,fingerprint,dna,version,evidence,sample_key,sample_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
+       [owner,title,fingerprint,value,VERSION,proof,key,link],c)
      await c.query("UPDATE studio_jobs SET status='ok',stage='Đã lưu DNA',finished=now(),style_id=$2,proof=$3 WHERE id=$1",[key,item.id,proof])
      await audit(c,owner,key,'studio-learn',item.id)
     })
@@ -188,6 +214,7 @@ export function studio(api,{measured,active,app}){
    if(!stopped)console.error('studio',key,e.code||e.name)
    await persist(c=>c.query("UPDATE studio_jobs SET status=$2,stage=$3,finished=now(),proof=coalesce($4::jsonb,proof) WHERE id=$1 AND status='running'",[key,stopped?'stopped':'error',label,ctx.proof||null]))
   }finally{
+   if(sampleSaved&&!complete)await discardSample(root,key)
    if(moved&&!complete)await removeOutput(key)
    if(ctx.reference)await trash(ctx.reference.dir)
    await trash(dir)
@@ -292,6 +319,14 @@ export function studio(api,{measured,active,app}){
  router.post('/jobs',async(req,res)=>{
   const owner=req.me.id,body=req.body||{},kind=body.kind,learn=kind==='learn'
   check(learn||kind==='edit',400,'Chọn học mẫu hoặc dựng video.')
+  const repair=body.repair==null?null:id(body.repair)
+  if(repair){
+   check(learn,400,'Chỉ gắn video cho DNA đã lưu.')
+   const existing=await first('SELECT owner,sample_key FROM studio_styles WHERE id=$1',[repair])
+   check(existing,404,'Không tìm thấy phong cách.')
+   requireManager(req.me,existing.owner)
+   check(!existing.sample_key,409,'Phong cách đã có video mẫu.')
+  }
   let track=null
   if(body.track!=null){
    check(features.drive,400,'Kho cảnh Drive chưa được kết nối trên máy này. Hãy chọn video gốc.')
@@ -334,7 +369,7 @@ export function studio(api,{measured,active,app}){
   for(const f of [item,sample])check(!f||(!f.busy&&f.written===f.size),400,'Chưa tải lên hết video.')
   if(reference)reference.dir=sample?.dir||join(scratch,randomUUID())
   const key=randomUUID(),dir=item?.dir||join(scratch,key),controller=new AbortController()
-  const ctx={owner,kind,dir,key,title,note,brief,reference,beauty,protect,url,style,controller,signal:controller.signal,tracker:new JobProgress(kind,!!url,history)}
+  const ctx={owner,kind,dir,key,repair,me:{id:owner,role:req.me.role},title,note,brief,reference,beauty,protect,url,style,controller,signal:controller.signal,tracker:new JobProgress(kind,!!url,history)}
   ctx.track=track
   if(track?.params)ctx.tracker.budget.fetch=20+track.params.script.length*.2
   if(reference)ctx.tracker.budget.reference=reference.url?25:1

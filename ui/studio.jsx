@@ -10,6 +10,7 @@ import {MasterEditor} from './master.jsx'
 import {voiceLabel} from '../shared/voice.mjs'
 import {effortLabel} from '../shared/effort.mjs'
 import './studio.css'
+import {SampleActions,SampleCover,SamplePlayer} from './sample'
 
 const call=(path='',method,body)=>api('/studio'+path,method,body)
 const labels={rhythm:'Nhịp dựng',hook:'Mở đầu',camera:'Chuyển động',effects:'Hiệu ứng',typography:'Chữ và phụ đề',stickers:'Sticker',sound:'Âm thanh',music:'Nhạc nền',color:'Màu và ánh sáng',story:'Cách kể chuyện'}
@@ -81,10 +82,10 @@ function Poster({style}){
   <div><Clapperboard/></div><i/><i/><i/>
  </div>
 }
-function Card({style:s,use,action}){
+function Card({style:s,use,action,preview,attach}){
  const [edit,change]=useState(false),[value,set]=useState(s.name)
  return <article className="styleCard">
-  <div className="styleIntro"><Poster style={s}/><div>
+  <div className="styleIntro"><SampleCover style={s} preview={preview} placeholder={<Poster style={s}/>}/><div>
    {edit?<form className="vInline" onSubmit={async e=>{e.preventDefault();if(await action('/styles/'+s.id,'PATCH',{name:value}))change(false)}}>
     <input maxLength={64} required value={value} aria-label="Đổi tên phong cách" onChange={e=>set(e.target.value)}/><button aria-label="Lưu tên"><Check/></button>
    </form>:<div className="vTitle"><b>{s.name}</b>{s.canManage&&<button onClick={()=>{set(s.name);change(true)}} aria-label="Đổi tên"><Pencil/></button>}</div>}
@@ -93,6 +94,7 @@ function Card({style:s,use,action}){
   </div></div>
   <p>{s.dna.summary}</p>
   <div className="vChips"><span>{Math.round(s.dna.look.bpm)} BPM</span><span>{Number(s.dna.look.shotSeconds.toFixed(1))} giây/cảnh</span><span>10 nhóm</span></div>
+  <SampleActions style={s} preview={preview} attach={attach}/>
   <details><summary>Xem DNA phong cách</summary>
    <small>Học lúc {time(s.created)}{s.metrics?.duration!=null&&' · '+s.metrics.duration+' giây mẫu'}</small>
    {Object.entries(s.dna.traits).map(([id,item])=><p key={id}><b>{labels[id]}</b> · {item.rule} {item.basis!=='observed'&&<small>{item.basis==='unknown'?'Chưa rõ':'Ước tính'}</small>}</p>)}
@@ -120,7 +122,7 @@ function Result({job:j,style,action,use,album}){
    {j.status==='running'&&<><small>Có thể đóng cửa sổ này và xem lại ở Thành phẩm.</small>{j.canManage&&<button className="vText" onClick={()=>{if(j.mine||window.confirm('Dừng lượt xử lý của '+j.creator+'?'))action(base+'/stop','POST',{})}}>Dừng tác vụ</button>}</>}
    {rendered&&<>
     <div className="vChips"><span>{qa.width} × {qa.height}</span><span>{qa.duration} giây</span><span>{size(Number(j.result_bytes))}</span></div>
-    {qa.track&&<details className="audioReceipt"><summary>{{kim:'Giọng Kim Mỹ'+(qa.track.voiceModel?' '+voiceLabel(qa.track.voiceModel):''),voice:'Voice tải lên',original:'Tiếng gốc'}[qa.track.type]} · {qa.track.used.length} cảnh Drive</summary>
+    {qa.track&&<details className="audioReceipt"><summary>{{kim:'Giọng đọc'+(qa.track.voiceModel?' '+voiceLabel(qa.track.voiceModel):''),voice:'Voice tải lên',original:'Tiếng gốc'}[qa.track.type]} · {qa.track.used.length} cảnh Drive</summary>
      <p>Đã đối chiếu {qa.track.duration} giây tiếng với nguồn. AI đã chọn {qa.track.used.length}/{qa.track.offered} cảnh.</p>
      <small>{qa.track.used.join(' · ')}</small>
     </details>}
@@ -170,7 +172,7 @@ function sendPart(id,offset,blob,update,signal){
  })
 }
 async function transfer(file,progress,signal,sample=false){
- if(!file||!file.size||file.size>2048*MB)throw Error('Chọn một video có dung lượng tối đa 2 GB.')
+ if(!file||!file.size||file.size>2048*MB)throw Error('Chọn một tệp có dung lượng tối đa 2 GB.')
  const {id}=await call('/uploads','POST',{size:file.size,sample})
  try{
   let offset=0
@@ -188,6 +190,7 @@ async function transfer(file,progress,signal,sample=false){
  }catch(e){await call('/uploads/'+id,'DELETE').catch(()=>{});throw e}
 }
 export function Studio({close,admin=false,usage}){
+ const [watch,preview]=useState(null)
  const [editingMaster,setEditingMaster]=useState(false)
  const ref=useRef(null),cancel=useRef(),lock=useRef(false)
  const [tab,show]=useState(()=>location.hash.startsWith('#/p/')?'results':'edit'),[data,set]=useState(null),[adding,create]=useState(false)
@@ -247,9 +250,18 @@ export function Studio({close,admin=false,usage}){
   try{warn('');await call(path,method,body);await refresh();return true}catch(e){warn(e.message);return false}
  }
  const learn=tab==='library'
- const addingNow=learn&&(adding||!styles.length)
- const s=useSound(features?.drive?tab:null,data?.revision)
- const themed=features?.drive&&tab==='edit'&&s.mode!=='standard',narration=themed&&s.mode==='narration'
+ const addingNow=learn&&(!!adding||!styles.length)
+ const repair=learn&&typeof adding==='object'?adding:null
+ function attach(item){
+  media(blank());rename(item.name);create(item);open('library')
+ }
+ function leaveLearn(){
+  if(repair){media(blank());rename('')}
+  create(false)
+ }
+ const s=useSound(tab,data?.revision,features?.kim,transfer)
+ const themed=tab==='edit'&&s.mode!=='standard',narration=themed&&s.mode==='narration'
+
  function switchMode(next){
   if(busy)return
   s.change(next);warn('')
@@ -263,7 +275,7 @@ export function Studio({close,admin=false,usage}){
   const skip=narration&&s.type!=='voice'
   const video=learn?file:narration?{mode:'file',file:s.audio}:source
   if(!learn&&new TextEncoder().encode(brief).length>65536){warn('Master prompt tối đa 64 KB.');ref.current?.scrollTo(0,0);return}
-  const payload=learn?{kind:'learn',name}:{kind:'edit',style:direct?undefined:selected.id,beauty,protect,note,brief,title:video.mode==='shared'?movies.find(m=>m.id===video.result)?.title:video.mode==='file'?video.file?.name?.replace(/\.[^.]*$/,'').substring(0,100):direct?'Dựng theo mẫu':selected.name}
+  const payload=learn?{kind:'learn',name,repair:repair?.id}:{kind:'edit',style:direct?undefined:selected.id,beauty,protect,note,brief,title:video.mode==='shared'?movies.find(m=>m.id===video.result)?.title:video.mode==='file'?video.file?.name?.replace(/\.[^.]*$/,'').substring(0,100):direct?'Dựng theo mẫu':selected.name}
   if(themed){
    payload.track={mode:narration?s.type==='voice'?'voice':'kim':'original',filter:s.filter}
    if(skip){
@@ -272,9 +284,10 @@ export function Studio({close,admin=false,usage}){
      if(!voice){warn('Hãy chọn bản đọc.');return}
      payload.track.voice=voice.id;payload.title=voice.title
     }else{
-     if(!s.form.script.trim()){warn('Hãy dán kịch bản Kim Mỹ.');return}
+     if(!s.form.voiceModel){warn('Hãy tạo và chọn giọng riêng trước.');return}
+     if(!s.form.script.trim()){warn('Hãy dán kịch bản.');return}
      Object.assign(payload.track,s.form)
-     payload.title=s.form.title.trim()||'Kim Mỹ · '+selected.name
+     payload.title=s.form.title.trim()||'Lời đọc · '+selected.name
     }
    }
   }
@@ -317,7 +330,8 @@ export function Studio({close,admin=false,usage}){
     <button className="icon" disabled={busy} onClick={close} aria-label="Đóng"><X/></button>
    </div>
    <div className="vTabs">
-    {tabs.map(([key,label,Icon])=><button key={key} aria-pressed={tab===key} disabled={busy} onClick={()=>{create(false);open(key)}}><Icon/>{label}{running&&key==='results'&&<i className="dot"/>}</button>)}
+    {tabs.map(([key,label,Icon])=><button key={key} aria-pressed={tab===key} disabled={busy} onClick={()=>{leaveLearn();open(key)}}><Icon/>{label}{running&&key==='results'&&<i className="dot"/>}</button>)}
+
    </div>
    <div className="videoInner">
     {error&&<div className="error" role="alert">{error}<button onClick={()=>{warn('');refresh().catch(e=>warn(e.message))}}><RefreshCw/></button></div>}
@@ -328,18 +342,18 @@ export function Studio({close,admin=false,usage}){
     {data&&learn&&!addingNow&&<>
      <div className="vLead"><div><h3>Kho phong cách</h3><small>{styles.length} DNA dùng chung</small></div>
       <button className="primary" onClick={()=>create(true)}><Plus/>Học mẫu mới</button></div>
-     <Shelf items={styles}>{list=><div className="vCards">{list.map(s=><Card key={s.id} style={s} use={choose} action={action}/>)}</div>}</Shelf>
+     <Shelf items={styles}>{list=><div className="vCards">{list.map(s=><Card key={s.id} style={s} use={choose} action={action} preview={preview} attach={attach}/>)}</div>}</Shelf>
     </>}
     {data&&(addingNow||tab==='edit')&&<form onSubmit={submit}>
      {!learn&&features?.drive&&<VideoModes s={s} set={switchMode}/>}
      {!learn&&<div className="directorLine"><Sparkles/><div><strong>AI tự dựng video</strong><small>{themed?(narration?'AI chọn cảnh từ Drive theo lời đọc, áp DNA và chỉnh hình theo Master prompt.':'Giữ trọn tiếng của video, thay phần hình bằng cảnh Drive theo DNA. Tối đa 5 phút.')+' Thành phẩm dùng chung.':'Mọi tài khoản đều xem và tải được thành phẩm. Bạn có thể dùng prompt mặc định hoặc prompt riêng.'}</small></div></div>}
-     {addingNow&&!!styles.length&&<button type="button" className="vText backStyles" onClick={()=>create(false)}><ArrowLeft/>Về kho phong cách</button>}
+     {addingNow&&!!styles.length&&<button type="button" className="vText backStyles" onClick={leaveLearn}><ArrowLeft/>Về kho phong cách</button>}
      <fieldset disabled={busy} className="vForm">
       {learn?<div className="learnIntro">
        <span className="vBadge"><Sparkles/>DNA phong cách</span>
-       <h3>Học một lần,<br/>dựng nhiều video</h3>
-       <p>Lưu cách cắt cảnh, chuyển động, kiểu chữ, màu sắc và âm thanh từ video mẫu.</p>
-       <small><ShieldCheck/>DNA được lưu vào kho chung. Tệp mẫu tạm được xóa sau khi phân tích.</small>
+       {repair?<><h3>Gắn lại video mẫu</h3><p>Chọn đúng tệp hoặc link ban đầu. Ứng dụng sẽ kiểm tra video và giữ nguyên DNA, không phân tích lại.</p></>:<><h3>Học một lần,<br/>dựng nhiều video</h3>
+       <p>Lưu cách cắt cảnh, chuyển động, kiểu chữ, màu sắc và âm thanh từ video mẫu.</p></>}
+       <small><ShieldCheck/>Kho chung lưu bản xem trước có tiếng và link công khai nếu có. Tệp tải lên ban đầu sẽ được dọn.</small>
        <div className="vArt" aria-hidden="true"><img src="/movie.svg" alt=""/><i/><i/><i/></div>
       </div>:<div className="editOptions">
        {themed?<strong>DNA đã lưu</strong>:styles.length>0?<div className="vSwitch referenceMode"><button type="button" aria-pressed={direct} onClick={()=>usingNew(true)}>Video mẫu</button><button type="button" aria-pressed={!direct} onClick={()=>choose(selected.id)}>DNA đã lưu</button></div>:<strong>Video mẫu</strong>}
@@ -348,6 +362,7 @@ export function Studio({close,admin=false,usage}){
         <small>Mẫu này chỉ dùng cho lượt dựng hiện tại.</small>
        </div>:!selected?<button type="button" className="audioBtn" onClick={()=>open('library')}>Học phong cách đầu tiên<ArrowRight/></button>:<>
         <label>Phong cách<span className="vSelect"><select value={selected.id} onChange={e=>select(e.target.value)}>{styles.map(s=><option value={s.id} key={s.id}>{s.name} · {s.creator}</option>)}</select><ChevronDown/></span></label>
+        <SampleActions style={selected} preview={preview} attach={attach}/>
         <small className="vReuse"><Check/>Dùng DNA đã lưu, bỏ qua bước học mẫu.</small>
        </>}
        <details className="beautyGroup" open={window.innerWidth>690&&window.innerHeight>740}><summary><ScanFace/>Làm đẹp nhân vật · {beauty&&!protect?beauty+'/5':'Tắt'}</summary>
@@ -358,7 +373,7 @@ export function Studio({close,admin=false,usage}){
        {themed&&<Scenes s={s}/>}
       </div>}
       <div className="vInput">
-       {narration?<SoundInput s={s}/>:<>{learn?<label>Tên phong cách<input required maxLength={64} placeholder="Ví dụ: Review sản phẩm nhịp nhanh" value={name} onChange={e=>rename(e.target.value)}/></label>:<strong>{themed?'Video cần lấy tiếng gốc':'Video gốc cần dựng'}</strong>}
+       {narration?<SoundInput s={s}/>:<>{learn?<label>Tên phong cách<input readOnly={!!repair} required maxLength={64} placeholder="Ví dụ: Review sản phẩm nhịp nhanh" value={name} onChange={e=>rename(e.target.value)}/></label>:<strong>{themed?'Video cần lấy tiếng gốc':'Video gốc cần dựng'}</strong>}
        <Upload movies={movies} source={learn?file:source} set={learn?media:load} learn={learn}/></>}
        {!learn&&<div className="promptBox">
         <div className="promptRow"><strong>Master prompt</strong><span>{reading?'Đang đọc…':brief.trim()?'Tùy chỉnh':'Mặc định'}</span>
@@ -388,7 +403,7 @@ export function Studio({close,admin=false,usage}){
         </details>
        </div>}
        {busy&&progress&&<UploadMeter value={progress}/>}
-       <button className="primary vSubmit" disabled={busy||reading||!!active||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
+       <button className="primary vSubmit" disabled={busy||reading||!!active||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:repair?<><Check/>Gắn lại mẫu</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
       </div>
      </fieldset>
      {busy&&<button className="vText" type="button" onClick={()=>cancel.current?.abort()}>Hủy tải lên</button>}
@@ -401,5 +416,6 @@ export function Studio({close,admin=false,usage}){
    </div>
   </div>
  </dialog>
+ {styles.filter(item=>item.id===watch).map(item=><SamplePlayer key={item.id} style={item} close={()=>preview(null)} choose={choose}/>)}
  {admin&&editingMaster&&<MasterEditor close={()=>setEditingMaster(false)}/>}</>
 }

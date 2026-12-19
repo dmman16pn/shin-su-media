@@ -1,3 +1,5 @@
+import {installation} from '../local.mjs'
+import {isClone} from '../../shared/voice.mjs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {lstat,open,readFile,realpath,copyFile,unlink} from 'node:fs/promises'
@@ -29,7 +31,8 @@ export function cleanScript(value){
 export function voiceInput(body){
  const script=cleanScript(body?.script),speed=body.speed??1
  check(typeof speed==='number'&&Number.isFinite(speed)&&speed>=.7&&speed<=1.3,400,'Tốc độ đọc từ 0,7 đến 1,3 lần.')
- const profile=voiceProfile(body.voiceModel)
+ check(!installation||isClone(body.voiceModel),400,'Hãy tạo và chọn giọng riêng trước.')
+ const profile=isClone(body.voiceModel)?{model:body.voiceModel}:voiceProfile(body.voiceModel)
  return {script,speed,voiceModel:profile.model,convert:body.convert!==false,title:text((typeof body.title==='string'?body.title.trim():'')||script.split(/\s+/).slice(0,10).join(' ').substring(0,100),110)}
 }
 export async function callVoice(op,data,signal,ms=30000){

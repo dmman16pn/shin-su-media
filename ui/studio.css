@@ -61,7 +61,7 @@ dialog.studio{width:min(940px,95vw);max-height:94dvh;overscroll-behavior:contain
 .styleCard details{flex:1}
 .styleCard,.vResult,.editOptions{padding:18px;border:1px solid #d1e1f7;border-radius:20px;box-shadow:0 4px 16px #1c5b9d0b}
 .styleIntro{gap:14px}
-.styleIntro>div+div{flex:1;min-width:0}
+.styleIntro>div:last-child{flex:1;min-width:0}
 .styleCard p,.vOutcome p{font-size:15px;margin:12px 0}
 .vPoster{overflow:hidden;isolation:isolate;width:64px;height:69px;border-radius:15px;background:linear-gradient(150deg,var(--v1),#2559f5);display:grid;place-items:center;position:relative;flex:none}
 .vPoster>div{color:#fff;transform:rotate(-10deg);filter:drop-shadow(0 2px 4px #0004)}

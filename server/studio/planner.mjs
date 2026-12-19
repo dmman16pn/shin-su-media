@@ -38,7 +38,7 @@ const dnaSchema=obj({
 })
 const prompt=name=>readFile(join(import.meta.dirname,'prompts',name+'.txt'),'utf8')
 export const workerEnv={...toolEnv,...assets,HOME:homedir(),PYTHONDONTWRITEBYTECODE:'1',PYTHONUNBUFFERED:'1',OMP_NUM_THREADS:'2',OPENBLAS_NUM_THREADS:'1'}
-export function processTool(cmd,args,ctx,{env=workerEnv,input='',timeout=600000}={}){
+export function processTool(cmd,args,ctx,{env=workerEnv,input='',timeout=600000,capture=false,maxOutput=3_000_000}={}){
  ctx.signal.throwIfAborted()
  return new Promise((resolve,reject)=>{
   const p=spawn(cmd,args,{cwd:ctx.dir,env,detached:true,stdio:['pipe','pipe','pipe']})
@@ -48,9 +48,9 @@ export function processTool(cmd,args,ctx,{env=workerEnv,input='',timeout=600000}
   ctx.signal.addEventListener('abort',kill,{once:true})
   p.stdin.on('error',()=>{});p.stdin.end(input)
   p.stdout.setEncoding('utf8')
-  if(cmd===python)createInterface({input:p.stdout,crlfDelay:Infinity}).on('line',line=>ctx.tracker?.event(line))
+  if(cmd===python&&!capture)createInterface({input:p.stdout,crlfDelay:Infinity}).on('line',line=>ctx.tracker?.event(line))
   else p.stdout.on('data',s=>{
-   size+=s.length;if(size>3_000_000)kill();else out+=s
+   size+=s.length;if(size>maxOutput)kill();else out+=s
   })
   p.stderr.resume() // Native logs can include private transcripts, media paths or URLs.
   p.on('error',()=>{clearTimeout(timer);ctx.signal.removeEventListener('abort',kill);reject(Error('tool unavailable'))})

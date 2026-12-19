@@ -71,3 +71,13 @@ install-runs.json
 setup.token
 *.dump
 server.pid
+
+# Per-account Drive grants and offline voice reference data.
+**/studio/links/*.conf*
+clone-tools/
+*.mp3
+*.flac
+*.opus
+*.aiff
+*.ogg
+*.aac

@@ -1,4 +1,4 @@
-# Shin Su Media 5.2
+# Shin Su Media 5.3
 
 Chat với Codex, học phong cách từ video mẫu và dựng MP4 ngay trên máy Mac của bạn. Muốn dựng nhiều video cùng kiểu, hãy lưu **DNA phong cách** một lần rồi chọn lại ở những lượt sau.
 
@@ -6,7 +6,7 @@ Chat với Codex, học phong cách từ video mẫu và dựng MP4 ngay trên m
 
 Mở Codex có quyền làm việc trên máy Mac, dán đoạn sau và cho phép cài các thành phần còn thiếu khi được hỏi.
 
-> Hãy cài Shin Su Media từ https://github.com/dmman16pn/shin-su-media trên máy Mac này. Đọc AGENTS.md và INSTALL.md, dùng tài khoản Codex hiện tại, cài cả bộ dựng video, kiểm tra bằng doctor rồi mở ứng dụng cho tôi tự tạo quản trị viên. Giữ nguyên dữ liệu nếu máy đã cài.
+> Hãy cài Shin Su Media từ https://github.com/dmman16pn/shin-su-media trên máy Mac này. Đọc AGENTS.md và INSTALL.md, dùng tài khoản Codex hiện tại, cài đầy đủ bộ dựng video, mô hình giọng tiếng Việt và kết nối Drive, kiểm tra bằng doctor rồi mở ứng dụng cho tôi tự tạo quản trị viên. Giữ nguyên dữ liệu nếu máy đã cài.
 
 Nếu tự dùng Terminal, chạy trong thư mục bạn muốn đặt mã nguồn.
 
@@ -24,13 +24,16 @@ Cần macOS, Git, [Homebrew](https://brew.sh/) và [Codex đã đăng nhập](ht
 
 - **Chat** cho phép chọn model và mức suy luận được tài khoản hỗ trợ. Mỗi tài khoản Shin Su Media có lịch sử và tệp chat riêng.
 - **Dựng video** nhận video gốc cùng video mẫu hoặc DNA đã lưu. Có thể tùy chỉnh làm đẹp, dùng prompt riêng, theo dõi tiến độ, đánh giá và tải thành phẩm.
+- **Phong cách** cho xem lại video mẫu hoặc mở liên kết gốc. Người tạo hoặc quản trị viên có thể bổ sung mẫu cũ nếu còn giữ bản gốc.
+- **Tạo voice → Clone giọng** phân tích bản ghi được phép sử dụng và lưu hồ sơ riêng trên máy chủ. Dán kịch bản, nghe thử, đối chiếu lời đọc, góp ý phát âm và dùng WAV để dựng.
+- **Drive → Liên kết Drive** mở trang cấp quyền Google trên máy Mac chạy app. Thêm liên kết thư mục để quét cả thư mục con, cắt cảnh, lập kho chung và tìm cảnh cho giọng đọc hoặc tiếng gốc.
 - **Quản lý nhân viên** dành cho quản trị viên. Tài khoản trên cùng máy chủ dùng chung kho dựng, nhưng chỉ người tạo và quản trị viên được quản lý tài nguyên của lượt đó.
 - **Sổ bài học** lưu góp ý và hướng dẫn xử lý lỗi. Có thể xem, chỉnh hoặc tắt bài. Góp ý video áp dụng theo mẫu, tách riêng với chat.
 
 ## Dữ liệu và AI
 
-Máy cài tự chạy máy chủ web và PostgreSQL riêng. Tài khoản, lịch sử, video và bài học bắt đầu trống. Không cần tài khoản Shin Su của nhà phát triển. Mọi lượt AI của một bản cài dùng phiên Codex của người chạy máy chủ và cùng tiêu thụ hạn mức của phiên đó. Khi thực hiện tác vụ, Codex có thể nhận nội dung yêu cầu, tệp, hình ảnh hoặc âm thanh cần phân tích. Hãy dùng dữ liệu bạn có quyền xử lý.
+Máy cài tự chạy máy chủ web và PostgreSQL riêng. Tài khoản, lịch sử, video và bài học bắt đầu trống. Không cần tài khoản Shin Su của nhà phát triển. Các lượt gọi Codex của một bản cài dùng phiên Codex của người chạy máy chủ và cùng tiêu thụ hạn mức của phiên đó. Khi thực hiện tác vụ, Codex có thể nhận nội dung yêu cầu, tệp, hình ảnh hoặc âm thanh cần phân tích. Hãy dùng dữ liệu bạn có quyền xử lý.
 
-Giọng Kim Mỹ, dữ liệu huấn luyện, dịch vụ quét kho Drive, các kênh tự động và Phím tắt iPhone nội bộ không được kết nối trong bản cài cá nhân. Có thể tải lên video trên máy hoặc dùng đường dẫn video được phép truy cập.
+Mô hình giọng tải tự động khi cài bản đầy đủ. Giọng Kim Mỹ, dữ liệu huấn luyện, tài khoản Drive nội bộ, các kênh tự động và Phím tắt iPhone nội bộ không được kết nối trong bản cài cá nhân. Có thể tải lên video trên máy hoặc dùng đường dẫn video được phép truy cập.
 
-[Cài đặt, mở lại, cập nhật và gỡ](INSTALL.md) · [Bộ dựng video](VIDEO.md) · [Giới hạn tích hợp](INTEGRATIONS.md)
+[Cài đặt, mở lại, cập nhật và gỡ](INSTALL.md) · [Bộ dựng video](VIDEO.md) · [Tạo giọng và kết nối Drive](INTEGRATIONS.md)

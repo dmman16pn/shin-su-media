@@ -23,12 +23,16 @@ messages['master-read']='đọc Master prompt mặc định và các đánh giá
 messages['master-save']='lưu Master prompt mặc định'
 messages['studio-library']='đọc kho video chung'
 messages['studio-transfer']='ghi nhận việc dùng video trong kho chung'
-Object.assign(messages,{'voice-make':'tạo giọng Kim Mỹ','voice-learn':'học từ góp ý giọng','voice-rules':'đọc bài học giọng','drive-read':'đọc kho cảnh Drive','drive-write':'cập nhật nguồn Drive','drive-edit':'chuẩn bị cảnh và âm thanh'})
-messages['voice-review-read']='đối chiếu lời đọc Kim Mỹ'
+Object.assign(messages,{'voice-make':'tạo lời đọc','voice-learn':'học từ góp ý giọng','voice-rules':'đọc bài học giọng','drive-read':'đọc kho cảnh Drive','drive-write':'cập nhật nguồn Drive','drive-edit':'chuẩn bị cảnh và âm thanh'})
+messages['voice-review-read']='đối chiếu lời đọc'
 messages['local-setup']='kiểm tra bản cài trên máy'
 messages['quota-read']='đọc hạn mức Codex'
 messages['quota-learn']='ghi nhớ mức nhắc Codex'
 const warnings=new Set()
+messages['voice-enroll']='phân tích mẫu giọng riêng'
+messages['drive-tick']='kiểm tra thư mục đến hạn'
+messages['drive-scan']='quét và cắt cảnh Drive'
+messages['drive-learn']='ghi nhớ tệp lỗi Drive'
 messages['channel-read']='đọc video từ các kênh'
 const safeLog=(topic,e)=>console.error(new Date().toISOString(),topic,e.code||e.name||'failed')
 async function measured(stage,fn){

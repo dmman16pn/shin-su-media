@@ -1,3 +1,7 @@
+import {cloneRoutes,ownedProfile,parseCorrection} from './clones.mjs'
+import {remember} from './media-lessons.mjs'
+import {isClone} from '../../shared/voice.mjs'
+import {installation} from '../local.mjs'
 import {join} from 'node:path'
 import {randomInt} from 'node:crypto'
 import {mkdir,rm} from 'node:fs/promises'
@@ -6,20 +10,25 @@ import {canManage,requireManager} from './library.mjs'
 import {callVoice,speak,voiceInput,readReview,voiceProfile} from './kim-my.mjs'
 import {defaultVoice,voiceModels,reuseVoice,voiceLabel,archivedVoice,legacyVoice} from '../../shared/voice.mjs'
 
-export function voiceRoutes(router,{root,active,measured,changed}){
+export function voiceRoutes(router,{root,active,measured,changed,takeUpload}){
+ const profiles=cloneRoutes(router,{root,active,measured,changed,takeUpload})
  const dir=join(root,'voices'),file=key=>join(dir,id(key)+'.wav')
  const tasks=new Map()
  async function recover(){
+  await profiles.recover()
   await mkdir(dir,{mode:0o700,recursive:true})
   await pool.query("UPDATE studio_voices SET status='stopped',stage='Máy chủ vừa khởi động lại. Hãy tạo lại giọng.',finished=now() WHERE status='running'")
  }
- const cancel=owner=>tasks.get(owner)?.control.abort()
- const cancelAll=()=>{for(const owner of tasks.keys())cancel(owner)}
+ const cancel=owner=>{profiles.cancel(owner);tasks.get(owner)?.control.abort()}
+ const cancelAll=()=>{profiles.cancelAll();for(const owner of tasks.keys())cancel(owner)}
  async function create(owner,params,signal,parent){
   signal?.throwIfAborted()
   check(!tasks.has(owner)&&tasks.size<5,409,'Đang tạo giọng. Hãy đợi lượt hiện tại hoàn tất.')
   const {script,speed,convert,title}=params
-  const {model}=voiceProfile(params.voiceModel)
+  const model=params.voiceModel
+  if(isClone(model))await ownedProfile(owner,model)
+  else{check(!installation,400,'Cần chọn giọng cá nhân.');voiceProfile(model)}
+  check(!tasks.has(owner)&&tasks.size<5,409,'Đang tạo giọng.')
   const control=new AbortController()
   const stop=signal?AbortSignal.any([signal,control.signal]):control.signal
   const job={control,parent}
@@ -35,8 +44,8 @@ export function voiceRoutes(router,{root,active,measured,changed}){
    job.key=key;changed()
    const work=(async()=>{
     try{
-     await pool.query("UPDATE studio_voices SET stage='Kim Mỹ đang đọc và kiểm tra lời' WHERE id=$1",[key])
-     const report=await measured('voice-make',()=>speak(key,params,file(key),stop))
+     await pool.query("UPDATE studio_voices SET stage='Đang đọc và kiểm tra lời' WHERE id=$1",[key])
+     const report=await measured('voice-make',()=>isClone(model)?profiles.speak(owner,params,file(key),stop):speak(key,params,file(key),stop))
      stop.throwIfAborted()
      await measured('measure',()=>transaction(async c=>{
       await c.query("UPDATE studio_voices SET status='ok',stage='Đã tạo WAV',report=$2,finished=now() WHERE id=$1",[key,report])
@@ -63,7 +72,7 @@ export function voiceRoutes(router,{root,active,measured,changed}){
  }
  router.get('/voices',async(req,res)=>{
   const data=await rows("SELECT v.id,v.owner,m.name AS creator,v.created,v.finished,v.title,v.script,v.speed,v.convert,v.status,v.stage,v.report,r.rating,r.feedback,r.receipt FROM studio_voices v JOIN members m ON m.id=v.owner LEFT JOIN studio_voice_reviews r ON r.voice=v.id AND r.author=$1 WHERE NOT v.removed ORDER BY v.created DESC",[req.me.id])
-  res.json(data.map(({owner,report,...v})=>({...v,...report&&{report:{variant:!!report.variantOf,attenuated:!!report.review?.attenuated,seconds:report.seconds,spoken:report.spoken,model:report.model,lessons:report.lessons,checked:report.checked,warnings:report.warnings,similarity:report.similarity}},
+  res.json(data.map(({owner,report,...v})=>({...v,...report&&{report:{name:report.name,variant:!!report.variantOf,attenuated:!!report.review?.attenuated,seconds:report.seconds,spoken:report.spoken,model:report.model,lessons:report.lessons,checked:report.checked,warnings:report.warnings,wordMatch:report.wordMatch,similarity:report.similarity}},
    standalone:!tasks.get(owner)?.parent,mine:owner===req.me.id,canManage:canManage(req.me,owner)})))
  })
  router.post('/voices',async(req,res)=>{
@@ -74,6 +83,8 @@ export function voiceRoutes(router,{root,active,measured,changed}){
   const key=id(req.params.id)
   const voice=await first("SELECT report FROM studio_voices WHERE id=$1 AND status='ok' AND NOT removed",[key])
   check(voice,404,'Không tìm thấy bản đọc.')
+  if(isClone(voice.report.model))return res.json({segments:[{index:1,start:0,line:voice.report.spoken,heard:voice.report.heard,warning:!!voice.report.warnings}]})
+  check(!installation,404,'Không có bản đọc.')
   res.json(await measured('voice-review-read',()=>readReview(key,voice.report)))
  })
  router.post('/voices/:id/variant',async(req,res)=>{
@@ -89,7 +100,7 @@ export function voiceRoutes(router,{root,active,measured,changed}){
  })
  router.get('/voices/:id/file',async(req,res)=>{
   const v=await get(req.params.id)
-  res.set('Content-Disposition',(req.query.download==='1'?'attachment':'inline')+'; filename="Kim-My-'+v.key.substring(0,8)+'.wav"')
+  res.set('Content-Disposition',(req.query.download==='1'?'attachment':'inline')+'; filename="'+(isClone(v.model)?'Voice-':'Kim-My-')+v.key.substring(0,8)+'.wav"')
   res.type('audio/wav').sendFile(v.path,{cacheControl:false,lastModified:false})
  })
  router.delete('/voices/:id',async(req,res)=>{
@@ -118,6 +129,18 @@ export function voiceRoutes(router,{root,active,measured,changed}){
   const v=await first("SELECT report->>'code' AS code,report->>'model' AS model FROM studio_voices WHERE id=$1 AND status='ok' AND NOT removed",[key])
   check(v?.code,404,'Không tìm thấy bản đọc.')
   check(!archivedVoice(v.model),409,'Bản V1 chỉ còn lưu để nghe lại hoặc dựng video. Hãy tạo bản '+voiceLabel(defaultVoice)+' để góp ý.')
+  if(isClone(v.model)){
+   const pair=parseCorrection(note)
+   if(note.includes('=>'))check(pair,400,'Nhập cụm gốc => cách đọc, tối đa 90 ký tự mỗi bên.')
+   const teach=pair&&await first('SELECT id FROM voice_profiles WHERE owner=$1 AND id=$2',[author,v.model.substring(6)])
+   await measured('voice-learn',()=>transaction(async c=>{
+    if(teach)await remember(c,author,v.model,key,note,pair[0].normalize('NFC'))
+    await c.query("INSERT INTO studio_voice_reviews(voice,author,rating,feedback,receipt) VALUES($1,$2,$3,$4,'clone') ON CONFLICT(voice,author) DO UPDATE SET rating=excluded.rating,feedback=excluded.feedback,updated=now()",[key,author,rating,note])
+    await audit(c,author,key,'voice-review',teach?'learned':'rated')
+   }))
+   return res.json({ok:true,status:teach?'da_hoc':'da_ghi'})
+  }
+  check(!installation,404,'Không có giọng này.')
   voiceProfile(v.model)
   const [r]=await measured('voice-learn',()=>callVoice('gop_y',[v.code,rating===1?'dung':'nham',note]))
   check(r?.id,502,'Chưa lưu được đánh giá.')
@@ -130,10 +153,12 @@ export function voiceRoutes(router,{root,active,measured,changed}){
  router.get('/voices/:id/feedback',async(req,res)=>{
   const r=await first('SELECT r.receipt FROM studio_voice_reviews r JOIN studio_voices v ON v.id=r.voice WHERE r.voice=$1 AND r.author=$2 AND NOT v.removed',[id(req.params.id),req.me.id])
   check(r,404,'Chưa có góp ý.')
+  if(r.receipt==='clone'||installation)return res.json({status:'da_ghi'})
   const [report]=await measured('voice-learn',()=>callVoice('ket_qua_gop_y',[r.receipt]))
   res.json({status:report?.trang_thai||'da_ghi'})
  })
  async function rules(){
+  if(installation)return {items:[]}
   const [data]=await callVoice('trang_thai_hoc',[])
   const list=['doc_thay','nghe_nham','tham_so'].flatMap(k=>data[k]||[]).filter(x=>!x.giong||voiceModels.includes(x.giong)||x.giong==='*')
   return {updated:data.cap_nhat,items:list.map(b=>({id:b.id,enabled:b.on!==false,updated:b.ngay,used:b.ap||0,

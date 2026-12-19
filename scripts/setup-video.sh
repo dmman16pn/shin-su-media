@@ -31,6 +31,7 @@ require_tool ffmpeg ffmpeg
 require_tool ffprobe ffmpeg
 require_tool whisper-cli whisper.cpp
 require_tool yt-dlp yt-dlp
+require_tool tesseract tesseract
 if [[ "$check" == 0 ]]; then
   require_tool uv uv
   mkdir -p "$dir/models" "$dir/fonts"

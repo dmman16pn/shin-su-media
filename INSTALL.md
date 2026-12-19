@@ -13,8 +13,8 @@ Cửa sổ đầu tiên cho phép tạo quản trị viên. Nhập tên, số đ
 | Lệnh | Công dụng |
 | --- | --- |
 | `bash scripts/local.sh start` | Mở lại ứng dụng. Dùng sau khi khởi động lại Mac. |
-| `bash scripts/local.sh doctor` | Kiểm tra PostgreSQL, phiên Codex, danh sách model, bộ video và sức khỏe máy chủ. |
-| `bash scripts/local.sh video` | Cài bổ sung hoặc kiểm tra lại công cụ dựng và mã SHA-256 của tài nguyên. |
+| `bash scripts/local.sh doctor` | Kiểm tra PostgreSQL, phiên Codex, danh sách model, bộ video, giọng riêng, rclone và sức khỏe máy chủ. |
+| `bash scripts/local.sh video` | Cài bổ sung hoặc kiểm tra lại công cụ dựng, giọng, Drive và mã SHA-256 của tài nguyên. |
 | `bash scripts/local.sh stop` | Tắt máy chủ và PostgreSQL của bản cài này. Chờ tác vụ đang chạy hoàn thành trước. |
 | `bash scripts/local.sh update` | Cập nhật nhánh main từ kho gốc, chỉ tiến về trước, không xóa chỉnh sửa cục bộ. |
 | `bash scripts/local.sh uninstall` | Dừng ứng dụng, gỡ node_modules và dist do bản cài tạo. Giữ mã nguồn, công cụ dùng chung và dữ liệu để cài lại. |
@@ -39,3 +39,7 @@ Khi có mã mới, lệnh `update` kiểm tra nhánh, thay đổi cục bộ và
 Kiểm tra `server.log`, `postgres.log` và `install-runs.json` ngay trong thư mục dữ liệu riêng. Nhật ký cài đặt lưu mã lượt, thời điểm, lệnh, cổng, các bước kiểm tra và kết quả. Các lượt trước khi có admin được chuyển vào bảng `audit` khi chạy lệnh kiểm tra tiếp theo sau khi tạo admin. Khi một bước đã biết bị lỗi, hệ thống lưu hướng dẫn tương ứng trong **Sổ bài học** của admin. Có thể sửa hoặc tắt trong ứng dụng. Lần kiểm tra sau hiển thị các bài đang bật đúng bước, không chạy văn bản bài học như lệnh. Hai lỗi liên tiếp sẽ cảnh báo admin.
 
 Nếu chỉ thiếu công cụ video, chat vẫn hoạt động. Chạy `bash scripts/local.sh video` rồi `bash scripts/local.sh doctor`. Không chạy các lệnh dành cho hệ thống nội bộ để sửa bản cá nhân.
+
+## Nâng cấp từ bản 5.2
+
+Sau khi cập nhật, chạy thêm `bash scripts/local.sh video` rồi `bash scripts/local.sh doctor` để bổ sung mô hình giọng và rclone. [Hướng dẫn tạo giọng và liên kết Drive](INTEGRATIONS.md).

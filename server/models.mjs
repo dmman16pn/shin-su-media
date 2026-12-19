@@ -33,7 +33,7 @@ async function readServer(method,handle){
  let seq=1
  const request=params=>send({id:++seq,method,...(params?{params}:{})})
  try{
-  send({id:seq,method:'initialize',params:{clientInfo:{name:'shin_su_media',title:'Shin Su Media',version:'5.2.0'}}})
+  send({id:seq,method:'initialize',params:{clientInfo:{name:'shin_su_media',title:'Shin Su Media',version:'5.3.0'}}})
   for await(const line of createInterface({input:proc.stdout,crlfDelay:Infinity})){
    let e
    try{e=JSON.parse(line)}catch{continue}

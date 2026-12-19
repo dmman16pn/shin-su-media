@@ -173,6 +173,7 @@ async function main(){
    result.check('video')
    run('bash',['scripts/setup-video.sh'])
    run('bash',['scripts/setup-video.sh','--check'])
+   run('bash',['scripts/setup-voice.sh'])
    ok=true;return
   }
   result.check('codex')
@@ -187,6 +188,8 @@ async function main(){
   if(action==='doctor'){
    result.check('video')
    const optional=spawnSync('bash',['scripts/setup-video.sh','--check'],{stdio:'ignore'})
+   const clone=spawnSync('bash',['scripts/setup-voice.sh','--check'],{stdio:'ignore'})
+   console.log('Giọng riêng và Drive',clone.status===0?'đã sẵn sàng':'chưa đủ · chạy bash scripts/local.sh video')
    console.log('Công cụ dựng video',optional.status===0?'đã sẵn sàng':'chưa đủ · chạy bash scripts/local.sh video')
    result.check('server')
    requireOK(pid&&await health(pid),'Máy chủ chưa sẵn sàng. Chạy bash scripts/local.sh start.')
