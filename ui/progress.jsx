@@ -27,7 +27,8 @@ function Meter({value,label}){
 }
 export function UploadMeter({value}){
  return <div className="uploadMeter"><div className="timeTop"><b>{value.label||'Đang tải lên'}</b><strong>{value.percent}%</strong></div>
-  <Meter value={value.percent} label="Tiến độ tải lên"/><small>{eta(value.remainingSeconds)}</small>
+  <Meter value={value.percent} label="Tiến độ tải lên"/><small role="status">{value.notice||eta(value.remainingSeconds)}</small>
+  {value.lesson&&<small>Áp dụng bài {value.lesson.id.slice(0,8)} · {value.chunk/1024} KB/phần · {new Date(value.lesson.updated).toLocaleDateString('vi-VN')}</small>}
  </div>
 }
 function detail(p){

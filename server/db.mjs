@@ -93,6 +93,7 @@ export async function saveRule(c,owner,source,value,existing=null,enabled=true,s
   const found=previous.find(l=>l.id===existing)
   check(found,404,'Không tìm thấy bài học.')
   if(found.local_rule){
+   if(enabled&&found.local_rule==='\nlocal:upload:slow')check(/\b(128|256|512|1024)\s*KB\b/i.test(rule),400,'Nhập kích thước 128 KB, 256 KB, 512 KB hoặc 1024 KB.')
    await c.query('INSERT INTO lesson_backups(owner,previous) VALUES($1,$2) ON CONFLICT(owner) DO UPDATE SET previous=excluded.previous,created=now()',[owner,JSON.stringify(previous)])
    await c.query('UPDATE lessons SET enabled=$1,rule=$2,updated=now() WHERE owner=$3 AND id=$4',[enabled,rule,owner,existing])
    await c.query('UPDATE members SET learned=now() WHERE id=$1',[owner])

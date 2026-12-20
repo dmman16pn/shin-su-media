@@ -18,7 +18,12 @@ test('Không ghi đè tệp của cùng tài khoản ở hai cửa sổ khi tả
  const {studio}=await import('../server/studio/routes.mjs')
  const scratch=join(root,'studio','scratch')
  await mkdir(scratch,{recursive:true})
- t.mock.method(pool,'query',async()=>assert.fail('No database expected'))
+ const audit=[]
+ t.mock.method(pool,'query',async(sql,args)=>{
+  if(sql.startsWith('INSERT INTO audit'))audit.push(JSON.parse(args[3]))
+  else assert.match(sql,/^SELECT id,rule,updated FROM lessons/)
+  return {rows:[]}
+ })
  const app=express(),owner=randomUUID(),other=randomUUID()
  app.use(express.json(),(req,res,next)=>{req.me={id:req.headers.other?other:owner};next()})
  studio(app,{active:new Set(),measured:(_,fn)=>fn()})
@@ -34,12 +39,31 @@ test('Không ghi đè tệp của cùng tài khoản ở hai cửa sổ khi tả
  }
  const a=await start(),b=await start()
  assert.notEqual(a,b)
+ assert.equal((await fetch(url+'/'+a,{headers:{other:'yes'}})).status,404)
+ const status=await fetch(url+'/'+a)
+ assert.equal(status.headers.get('cache-control'),'no-store')
+ assert.deepEqual(await status.json(),{size:3,written:0,busy:false})
  async function put(key,body){
   const r=await fetch(url+'/'+key+'?offset=0',{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body})
   assert.equal(r.status,200)
   assert.equal(await readFile(join(scratch,key,'input'),'utf8'),body)
  }
  await Promise.all([put(a,'one'),put(b,'two')])
+ assert.equal(audit.length,2)
+ assert.ok(audit.every(r=>r.written===3&&r.outcome==='complete'))
+ assert.deepEqual(await (await fetch(url+'/'+a)).json(),{size:3,written:3,busy:false})
+ const headers={'Content-Type':'application/octet-stream'}
+ assert.equal((await fetch(url+'/'+a+'?offset=0',{method:'PUT',headers,body:'bad'})).status,409)
+ assert.equal(await readFile(join(scratch,a,'input'),'utf8'),'one')
+ const c=await start()
+ const send=(offset,body)=>fetch(url+'/'+c+'?offset='+offset,{method:'PUT',headers,body})
+ assert.equal((await send(0,'x')).status,200)
+ assert.equal((await send(1,'yyy')).status,400)
+ assert.equal((await (await fetch(url+'/'+c)).json()).written,1)
+ assert.equal((await send(1,'yz')).status,200)
+ assert.equal(await readFile(join(scratch,c,'input'),'utf8'),'xyz')
+ assert.equal((await fetch(url+'/'+c,{method:'DELETE'})).status,200)
+ assert.equal((await fetch(url+'/'+c)).status,404)
  assert.equal((await fetch(url+'/'+b,{method:'DELETE',headers:{other:'yes'}})).status,404)
  assert.equal((await fetch(url+'/'+a,{method:'DELETE'})).status,200)
  assert.deepEqual(await readdir(scratch),[b])

@@ -1,3 +1,4 @@
+import {transfer} from './upload.mjs'
 import {UsageButton} from './usage'
 import {useSound,VideoModes,SoundInput,Voices,Drive,Scenes,ChannelProjects} from './sound'
 import {Cloud,Mic} from 'lucide-react'
@@ -154,42 +155,6 @@ function Result({job:j,style,action,use,album,retry}){
    </details>}
   </div>
  </article>
-}
-function sendPart(id,offset,blob,update,signal){
- return new Promise((resolve,reject)=>{
-  signal.throwIfAborted()
-  const req=new XMLHttpRequest()
-  const abort=()=>req.abort()
-  req.open('PUT','/api/studio/uploads/'+id+'?offset='+offset)
-  req.setRequestHeader('X-Shin-Su','media')
-  req.setRequestHeader('Content-Type','application/octet-stream')
-  req.responseType='json'
-  req.upload.onprogress=e=>update(offset+e.loaded)
-  req.onload=()=>req.status===200&&req.response?.written===offset+blob.size?resolve(req.response.written):reject(Error(req.response?.message||'Không tải được video.'))
-  req.onerror=()=>reject(Error('Mất kết nối khi tải video.'))
-  req.onabort=()=>reject(new DOMException('Đã hủy','AbortError'))
-  req.onloadend=()=>signal.removeEventListener('abort',abort)
-  signal.addEventListener('abort',abort,{once:true})
-  req.send(blob)
- })
-}
-async function transfer(file,progress,signal,sample=false){
- if(!file||!file.size||file.size>2048*MB)throw Error('Chọn một tệp có dung lượng tối đa 2 GB.')
- const {id}=await call('/uploads','POST',{size:file.size,sample})
- try{
-  let offset=0
-  const start=performance.now()
-  const update=bytes=>{
-   const elapsed=(performance.now()-start)/1000
-   progress({percent:Math.min(99,Math.floor(bytes*100/file.size)),remainingSeconds:bytes&&elapsed>.25?Math.ceil((file.size-bytes)*elapsed/bytes):null})
-  }
-  while(offset<file.size){
-   offset=await sendPart(id,offset,file.slice(offset,offset+8*MB),update,signal)
-   update(offset)
-  }
-  progress(null)
-  return id
- }catch(e){await call('/uploads/'+id,'DELETE').catch(()=>{});throw e}
 }
 export function Studio({close,admin=false,usage}){
  const [watch,preview]=useState(null)

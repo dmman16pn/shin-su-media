@@ -18,7 +18,7 @@ const fileAccept='.png,.jpeg,.jpg,.webp,.txt,.md,.srt,.csv,.vtt,.json,.html,.xml
 function initials(name){return name.trim().split(/\s+/).slice(-2).map(x=>x[0]).join('').toUpperCase()}
 function Rule({item,save}){
  const [rule,set]=useState(item.rule),[enabled,enable]=useState(item.enabled)
- const title=item.local_rule?.includes('local:clone:')?'Phát âm giọng riêng':item.local_rule?.includes('local:drive:')?'Cảnh Drive':item.local_rule?'Cài đặt trên máy':item.shared?'Video chung · '+(item.style_name||'Mẫu gốc')+' · '+item.creator:item.album_key?'Lưu vào Ảnh · iPhone':item.quota_rule?'Hạn mức Codex':'Trò chuyện'
+ const title=item.local_rule?.includes('local:upload:')?'Tải tệp lên':item.local_rule?.includes('local:clone:')?'Phát âm giọng riêng':item.local_rule?.includes('local:drive:')?'Cảnh Drive':item.local_rule?'Cài đặt trên máy':item.shared?'Video chung · '+(item.style_name||'Mẫu gốc')+' · '+item.creator:item.album_key?'Lưu vào Ảnh · iPhone':item.quota_rule?'Hạn mức Codex':'Trò chuyện'
  if(item.canManage===false)return <article className="lesson"><small>{title} · Bài {item.id.slice(0,8)}{item.source?' · Lượt '+item.source.slice(0,8):''} · {time(item.updated)}</small><p>{rule}</p><small>{enabled?'Đang áp dụng':'Đã tắt'} · Chỉ người tạo và quản trị viên được sửa</small></article>
  return <article className="lesson"><small>{title} · Bài {item.id.slice(0,8)}{item.source?' · Lượt '+item.source.slice(0,8):''} · {time(item.updated)}</small>
  {item.album_key||item.quota_rule?<p>{rule}</p>:<textarea aria-label="Nội dung bài học" value={rule} rows={3} maxLength={320} onChange={e=>set(e.target.value)}/>}

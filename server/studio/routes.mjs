@@ -1,3 +1,4 @@
+import {uploadLesson,recordUpload} from './upload-feedback.mjs'
 import {WorkPool,keyed} from './parallel.mjs'
 import express from 'express'
 import {randomUUID,createHash} from 'node:crypto'
@@ -277,12 +278,13 @@ export function studio(api,{measured,active,app}){
   const slot=req.body?.sample===true?'sample':'source'
   check(Number.isSafeInteger(size)&&size>0&&size<=LIMIT,413,'Mỗi video tối đa 2 GB.')
   await capacity()
+  const lesson=from?null:await uploadLesson(owner,measured)
   for(const [uid,s] of uploads){
-   if(!s.busy&&Date.now()-s.updated>3600000){uploads.delete(uid);await trash(s.dir)}
+   if(!s.busy&&Date.now()-s.updated>3600000){uploads.delete(uid);await trash(s.dir);if(s.written<s.size)await recordUpload(s,'expired',measured)}
   }
   check(uploads.size<24&&[...uploads.values()].filter(s=>s.owner===owner).length<12,429,'Đang có nhiều lượt tải lên. Vui lòng thử lại sau.')
   const key=randomUUID(),dir=join(scratch,key)
-  const item={key,dir,owner,slot,size,written:0,busy:true,updated:Date.now()}
+  const item={key,dir,owner,slot,size,written:0,busy:true,updated:Date.now(),started:Date.now(),lesson,slow:0,interrupted:0,checks:0}
   uploads.set(key,item)
   try{
    await mkdir(dir,{mode:0o700})
@@ -299,32 +301,69 @@ export function studio(api,{measured,active,app}){
    check(e.code!=='ENOENT',404,'Video này không còn trong kho chung.')
    throw e
   }
-  res.json({id:key})
+  res.json({id:key,lesson})
  })
  function ownUpload(owner,key){
   const item=uploads.get(id(key))
   check(item&&item.owner===owner,404,'Phiên tải lên đã hết hạn. Vui lòng chọn lại tệp.')
   return item
  }
- router.put('/uploads/:id',express.raw({type:'application/octet-stream',limit:'8mb',inflate:false}),async(req,res)=>{
+ router.get('/uploads/:id',(req,res)=>{
+  const item=ownUpload(req.me.id,req.params.id)
+  item.checks++
+  const {size,written,busy}=item
+  res.set('Cache-Control','no-store').json({size,written,busy})
+ })
+ const rawPart=express.raw({type:'application/octet-stream',limit:'8mb',inflate:false})
+ router.put('/uploads/:id',async(req,res)=>{
   const item=ownUpload(req.me.id,req.params.id)
   check(!item.busy&&Number(req.query.offset)===item.written,409,'Thứ tự tải lên không khớp.')
-  check(Buffer.isBuffer(req.body)&&req.body.length&&req.body.length+item.written<=item.size,400,'Dung lượng không khớp.')
+  const start=Date.now()
   item.busy=true
   try{
-   const f=await open(join(item.dir,'input'),item.written?'r+':'wx',0o600)
+   await new Promise((resolve,reject)=>rawPart(req,res,e=>e?reject(e):resolve()))
+   check(Buffer.isBuffer(req.body)&&req.body.length&&req.body.length+item.written<=item.size,400,'Dung lượng không khớp.')
+   if(Date.now()-start>12000)item.slow++
+   const path=join(item.dir,'input')
+   const f=await open(path,item.written?'r+':'wx',0o600)
    try{
-    const {bytesWritten}=await f.write(req.body,0,req.body.length,item.written)
-    check(bytesWritten===req.body.length,507,'Không lưu được phần video vừa tải.')
-    item.written+=bytesWritten;item.updated=Date.now()
+    let n=0
+    while(n<req.body.length){
+     const {bytesWritten}=await f.write(req.body,n,req.body.length-n,item.written+n)
+     check(bytesWritten>0,507,'Không lưu được phần tệp vừa tải.')
+     n+=bytesWritten
+    }
+   }catch(e){
+    if(!item.written)await trash(path)
+    throw e
    }finally{await f.close()}
+   item.written+=req.body.length
+   if(item.written===item.size)await recordUpload(item,'complete',measured)
    res.json({written:item.written})
-  }finally{item.busy=false}
+  }catch(e){
+   if(e.type==='request.aborted'||(req.aborted&&e.code==='ECONNABORTED')){
+    item.interrupted++
+    await recordUpload(item,'aborted-part',measured)
+    return
+   }
+   check(e.type!=='entity.too.large',413,'Mỗi phần tải lên tối đa 8 MB.')
+   check(!['ENOSPC','EDQUOT'].includes(e.code),507,'Máy chủ không đủ dung lượng để lưu tệp.')
+   throw e
+  }finally{
+   item.updated=Date.now();item.busy=false
+   if(item.discard)await trash(item.dir)
+  }
  })
  router.delete('/uploads/:id',async(req,res)=>{
   const item=ownUpload(req.me.id,req.params.id)
-  check(!item.busy,409,'Vẫn đang nhận video.')
-  uploads.delete(item.key);await trash(item.dir);res.json({ok:true})
+  uploads.delete(item.key)
+  if(item.busy)item.discard=true
+  else await trash(item.dir)
+  if(item.written<item.size){
+   const status=String(req.body?.status)
+   await recordUpload(item,/^(?:cancelled|0|[245]\d\d)$/.test(status)?status:'discarded',measured)
+  }
+  res.json({ok:true})
  })
  router.post('/jobs',async(req,res)=>{
   const owner=req.me.id,body=req.body||{},kind=body.kind,learn=kind==='learn'
