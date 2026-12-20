@@ -1,3 +1,4 @@
+import {UPLOAD_VERSION,RELOAD_UPLOAD} from '../../shared/upload-protocol.mjs'
 import {uploadLesson,recordUpload} from './upload-feedback.mjs'
 import {WorkPool,keyed} from './parallel.mjs'
 import express from 'express'
@@ -244,7 +245,7 @@ export function studio(api,{measured,active,app}){
  // One lightweight poll keeps every active render up to date, including the queue.
  const byKey=key=>jobs.get(key)
  router.get('/sync',(req,res)=>{
-  res.json({revision,running:[...jobs.values()].map(ctx=>runningInfo(ctx,req.me.id))})
+  res.json({uploadVersion:UPLOAD_VERSION,revision,running:[...jobs.values()].map(ctx=>runningInfo(ctx,req.me.id))})
  })
  router.get('/jobs/:id/progress',(req,res)=>{
   const current=byKey(id(req.params.id))
@@ -259,7 +260,7 @@ export function studio(api,{measured,active,app}){
    if(ctx)Object.assign(job,runningInfo(ctx,req.me.id))
   }
   const model=await videoSettings().catch(()=>null)
-  res.json({...data,revision:snapshot,features,model:model?.id??null,effort:model?.effort??null})
+  res.json({...data,uploadVersion:UPLOAD_VERSION,revision:snapshot,features,model:model?.id??null,effort:model?.effort??null})
  })
  router.patch('/styles/:id',async(req,res)=>{
   const key=id(req.params.id),name=text(req.body?.name,64)
@@ -270,6 +271,9 @@ export function studio(api,{measured,active,app}){
  // Distinct tokens even across tabs of the same account. Only expire idle uploads.
  router.post('/uploads',async(req,res)=>{
   const owner=req.me.id,from=req.body?.result===undefined?null:id(req.body.result)
+  // Legacy tabs send 8 MiB PUTs and cannot recover a lost acknowledgement.
+  // Reject during the small JSON handshake, before reserving disk or sending bytes.
+  if(!from)check(req.body?.uploadVersion===UPLOAD_VERSION,412,RELOAD_UPLOAD)
   const movie=from&&await first('SELECT j.result_bytes,j.qa FROM studio_jobs j WHERE '+availableMovie,[from])
   check(!from||movie,404,'Video này không còn trong kho chung.')
   const maxSeconds=req.body?.learning===true?LEARN_SECONDS:EDIT_SECONDS
@@ -284,7 +288,7 @@ export function studio(api,{measured,active,app}){
   }
   check(uploads.size<24&&[...uploads.values()].filter(s=>s.owner===owner).length<12,429,'Đang có nhiều lượt tải lên. Vui lòng thử lại sau.')
   const key=randomUUID(),dir=join(scratch,key)
-  const item={key,dir,owner,slot,size,written:0,busy:true,updated:Date.now(),started:Date.now(),lesson,slow:0,interrupted:0,checks:0}
+  const item={key,dir,owner,slot,size,version:req.body.uploadVersion,maxPart:0,parts:0,written:0,busy:true,updated:Date.now(),started:Date.now(),lesson,slow:0,interrupted:0,checks:0}
   uploads.set(key,item)
   try{
    await mkdir(dir,{mode:0o700})
@@ -337,6 +341,7 @@ export function studio(api,{measured,active,app}){
     if(!item.written)await trash(path)
     throw e
    }finally{await f.close()}
+   item.parts++;item.maxPart=Math.max(item.maxPart,req.body.length)
    item.written+=req.body.length
    if(item.written===item.size)await recordUpload(item,'complete',measured)
    res.json({written:item.written})

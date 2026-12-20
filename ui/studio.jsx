@@ -1,3 +1,4 @@
+import {UPLOAD_VERSION} from '../shared/upload-protocol.mjs'
 import {transfer} from './upload.mjs'
 import {UsageButton} from './usage'
 import {useSound,VideoModes,SoundInput,Voices,Drive,Scenes,ChannelProjects} from './sound'
@@ -166,6 +167,7 @@ export function Studio({close,admin=false,usage}){
  const [file,media]=useState(blank),[source,load]=useState(blank),[name,rename]=useState(''),[note,write]=useState('')
  const [chosen,select]=useState(''),[beauty,level]=useState(4),[protect,guard]=useState(false)
  const [error,warn]=useState(''),[busy,sending]=useState(false),[progress,setProgress]=useState(null)
+ const [outdated,requireReload]=useState(false)
  const styles=data?.styles||[],jobs=data?.jobs||[]
  const features=data?.features
  const album=useAlbum(features?.shortcut)
@@ -181,6 +183,7 @@ export function Studio({close,admin=false,usage}){
  const epoch=useRef(0)
  const refresh=async()=>{
   const seq=++epoch.current,result=await call()
+  if(result.uploadVersion&&result.uploadVersion!==UPLOAD_VERSION)requireReload(true)
   if(seq===epoch.current)set(result)
   return result
  }
@@ -197,6 +200,7 @@ export function Studio({close,admin=false,usage}){
    try{
     const tick=await call('/sync')
     if(!live)return
+    if(tick.uploadVersion&&tick.uploadVersion!==UPLOAD_VERSION)requireReload(true)
     if(tick.revision!==data.revision)await refresh()
     else if(tick.running.length)set(prev=>prev?.revision!==tick.revision?prev:{...prev,jobs:prev.jobs.map(j=>{
      const info=tick.running.find(t=>t.id===j.id)
@@ -243,7 +247,7 @@ export function Studio({close,admin=false,usage}){
  const direct=!learn&&!themed&&(fresh||!selected)
  async function submit(e){
   e.preventDefault()
-  if(lock.current||reading)return
+  if(lock.current||reading||outdated)return
   if(themed&&!selected){warn('Cần chọn DNA đã lưu để dựng từ kho cảnh.');return}
   const skip=narration&&s.type!=='voice'
   const video=learn?file:narration?{mode:'file',file:s.audio}:source
@@ -281,7 +285,7 @@ export function Studio({close,admin=false,usage}){
     }
     const showProgress=p=>setProgress(p?{...p,label:isSample||learn?'Đang tải mẫu':narration?'Đang tải giọng đọc':'Đang tải video gốc'}:null)
     showProgress({percent:0})
-    const upload=await transfer(input.file,showProgress,cancel.current.signal,isSample)
+    const upload=await transfer(input.file,showProgress,cancel.current.signal,isSample,{manualResume:true})
     pending.push(upload)
     return {upload}
    }
@@ -292,7 +296,11 @@ export function Studio({close,admin=false,usage}){
    pending.length=0
    if(learn){media(blank());rename('');create(false)}else{if(narration)s.reset();load(blank());write('');extra('');setSample(blank());fileLabel('');paste(false)}
    await refresh();open('results')
-  }catch(e){warn(e.name==='AbortError'?'Đã dừng tải lên.':e.message);ref.current?.scrollTo(0,0)}
+  }catch(e){
+   if(e.status===412)requireReload(true)
+   else warn(e.name==='AbortError'?'Đã dừng tải lên.':e.message)
+   ref.current?.scrollTo(0,0)
+  }
   finally{await Promise.allSettled(pending.map(id=>call('/uploads/'+id,'DELETE')));lock.current=false;sending(false)}
  }
  return <><dialog className="studio" aria-label="Dựng video" ref={ref} onCancel={e=>{if(busy)e.preventDefault();else close()}} onClick={e=>{if(e.target===ref.current&&!busy)close()}}>
@@ -307,7 +315,11 @@ export function Studio({close,admin=false,usage}){
 
    </div>
    <div className="videoInner">
-    {error&&<div className="error" role="alert">{error}<button onClick={()=>{warn('');refresh().catch(e=>warn(e.message))}}><RefreshCw/></button></div>}
+    {outdated&&!busy&&<div className="warning" role="alert">
+     <span>Đã có bản tải tệp mới. Sao chép ghi chú cần giữ trước khi tải lại trang và chọn lại tệp.</span>
+     <button type="button" className="vText" onClick={()=>location.reload()}>Tải lại trang</button>
+    </div>}
+    {error&&<div className="error" role="alert">{error}<button type="button" aria-label="Làm mới danh sách" title="Làm mới danh sách" onClick={()=>{warn('');refresh().catch(e=>warn(e.message))}}><RefreshCw/></button></div>}
     {!data&&!error&&<p>Đang mở kho phong cách…</p>}
     {active.length>0&&tab!=='results'&&<button className="vBanner" onClick={()=>open('results')}><RefreshCw className="spinning"/>{active.length===1?<ProgressSummary job={active[0]}/>:<span>Lượt của bạn · {summary}</span>}<ArrowRight/></button>}
     {features?.voices&&tab==='voices'&&<Voices s={s} admin={admin} use={key=>{switchMode('narration');s.useVoice(key);open('edit')}}/>}
@@ -376,9 +388,10 @@ export function Studio({close,admin=false,usage}){
         </details>
        </div>}
        {busy&&progress&&<UploadMeter value={progress}/>}
-       <button className="primary vSubmit" disabled={busy||reading||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:repair?<><Check/>Gắn lại mẫu</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
+       <button className="primary vSubmit" disabled={outdated||busy||reading||(themed&&!selected)||(narration&&s.type==='kim'&&s.busy)}>{busy?<><RefreshCw className="spinning"/>{progress?.resume?'Đã tạm dừng':progress?'Đang tải lên…':'Đang gửi yêu cầu…'}</>:repair?<><Check/>Gắn lại mẫu</>:learn?<><Sparkles/>Học phong cách</>:<><WandSparkles/>Dựng video MP4</>}</button>
       </div>
      </fieldset>
+     {busy&&progress?.resume&&<button type="button" className="primary vSubmit" autoFocus onClick={progress.resume}>Tiếp tục tải</button>}
      {busy&&<button className="vText" type="button" onClick={()=>cancel.current?.abort()}>Hủy tải lên</button>}
     </form>}
     {data&&tab==='results'&&<>

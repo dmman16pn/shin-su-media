@@ -1,5 +1,31 @@
+import {UPLOAD_VERSION} from '../shared/upload-protocol.mjs'
 const MB=1024*1024
 const maxRetries=5
+const minPart=32*1024
+const firstPart=128*1024
+
+// Keep ample headroom below the request timeout, even on very slow uplinks.
+export function nextPart(bytes,elapsed,limit){
+ if(elapsed>12000)return Math.max(minPart,bytes/2)
+ if(elapsed<2500)return Math.min(limit,bytes*2)
+ return bytes
+}
+
+function waitForResume(signal,show){
+ return new Promise((resolve,reject)=>{
+  signal.throwIfAborted()
+  const timer=setTimeout(()=>finish(Error('Đã tạm dừng quá lâu. Vui lòng chọn lại tệp.')),45*60*1000)
+  function cancel(){finish(signal.reason)}
+  function finish(error){
+   clearTimeout(timer)
+   signal.removeEventListener('abort',cancel)
+   if(error)reject(error)
+   else resolve()
+  }
+  signal.addEventListener('abort',cancel,{once:true})
+  show(()=>finish())
+ })
+}
 
 function failure(status,message){
  const hint={
@@ -54,17 +80,18 @@ function pause(ms,signal){
  })
 }
 
-export async function transfer(file,progress,signal,sample=false,send=request,wait=pause){
+export async function transfer(file,progress,signal,sample=false,{send=request,wait=pause,manualResume=false}={}){
  if(!file||!file.size||file.size>2048*MB)throw Error('Chọn một tệp có dung lượng tối đa 2 GB.')
  const start=performance.now()
- const {id,lesson}=await send('POST','',{size:file.size,sample},signal)
+ const {id,lesson}=await send('POST','',{size:file.size,sample,uploadVersion:UPLOAD_VERSION},signal)
  if(!id)throw failure(502)
  const path='/'+id
- let offset=0,chunk=lesson?.bytes||MB,retries=0,checking=false,maxSent=0
- const update=(bytes,notice)=>{
+ let limit=lesson?.bytes||MB,chunk=lesson?.bytes||firstPart
+ let offset=0,retries=0,checking=false,maxSent=0
+ const update=(bytes,notice,resume)=>{
   const elapsed=(performance.now()-start)/1000
   progress({percent:Math.min(99,Math.floor(bytes*100/file.size)),remainingSeconds:!notice&&bytes&&elapsed>.25?Math.ceil((file.size-bytes)*elapsed/bytes):null,
-   notice,lesson,chunk})
+   notice,lesson,chunk,resume,confirmed:offset,total:file.size})
  }
  try{
   while(offset<file.size){
@@ -86,15 +113,25 @@ export async function transfer(file,progress,signal,sample=false,send=request,wa
     const before=performance.now()
     const result=await send('PUT',path+'?offset='+offset,file.slice(offset,end),signal,n=>update(offset+n))
     if(result.written!==end)throw failure(409)
-    if(performance.now()-before>12000)chunk=Math.max(128*1024,chunk/2)
+    chunk=nextPart(chunk,performance.now()-before,limit)
     offset=end
     retries=0
     update(offset)
    }catch(e){
     signal.throwIfAborted()
-    if(![0,200,408,409,413,429,500,502,503,504,520,521,522,523,524].includes(e.status)||retries>=maxRetries)throw e
-    if(!checking)chunk=Math.max(128*1024,chunk/2)
+    if(![0,200,408,409,413,429,500,502,503,504,520,521,522,523,524].includes(e.status))throw e
+    if(!checking){
+     chunk=Math.max(minPart,chunk/2)
+     if(e.status===413)limit=chunk
+    }
     checking=true
+    if(retries>=maxRetries){
+     if(!manualResume||e.status===413)throw e
+     await waitForResume(signal,resume=>update(offset,'Tải tệp tạm dừng. Kiểm tra mạng rồi bấm Tiếp tục tải trong 45 phút. Giữ tab này mở.',resume))
+     retries=0
+     update(offset,'Đang kiểm tra phần đã nhận…')
+     continue
+    }
     retries++
     update(offset,'Đang kiểm tra phần đã nhận để tải tiếp · '+retries+'/'+maxRetries)
     await wait(500*2**(retries-1),signal)

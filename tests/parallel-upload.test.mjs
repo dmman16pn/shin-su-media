@@ -6,6 +6,7 @@ import {mkdtemp,readdir,rm,readFile,mkdir} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import express from 'express'
+import {UPLOAD_VERSION} from '../shared/upload-protocol.mjs'
 
 test('Không ghi đè tệp của cùng tài khoản ở hai cửa sổ khi tải đồng thời',async t=>{
  const root=await mkdtemp(join(tmpdir(),'ssm-multi-'))
@@ -27,13 +28,19 @@ test('Không ghi đè tệp của cùng tài khoản ở hai cửa sổ khi tả
  const app=express(),owner=randomUUID(),other=randomUUID()
  app.use(express.json(),(req,res,next)=>{req.me={id:req.headers.other?other:owner};next()})
  studio(app,{active:new Set(),measured:(_,fn)=>fn()})
- app.use((e,req,res,next)=>res.status(e.status||500).end())
+ app.use((e,req,res,next)=>res.status(e.status||500).json({message:e.message}))
  const server=app.listen(0,'127.0.0.1')
  t.after(()=>server.close())
  await once(server,'listening')
  const url='http://127.0.0.1:'+server.address().port+'/studio/uploads'
+ for(const uploadVersion of [undefined,UPLOAD_VERSION-1]){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({size:335730557,uploadVersion})})
+  assert.equal(r.status,412)
+  assert.match((await r.json()).message,/Ctrl \+ Shift \+ R/)
+  assert.deepEqual(await readdir(scratch),[])
+ }
  async function start(){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({size:3})})
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({size:3,uploadVersion:UPLOAD_VERSION})})
   assert.equal(r.status,200)
   return (await r.json()).id
  }
